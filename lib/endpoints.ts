@@ -60,6 +60,7 @@ export const ENDPOINT_VARS: Record<string, string | null> = {
   read_state: "/topics/read-state#read-state-object",
   referral: "/resources/premium-referral#premium-referral-object",
   role: "/resources/guild#role-object",
+  scheduled_message: "/resources/user#scheduled-message-structure",
   sdk_release: "/resources/application#social-sdk-release-object",
   sku: "/resources/store#sku-object",
   sound: "/resources/soundboard#soundboard-sound-object",
