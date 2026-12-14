@@ -12,6 +12,7 @@ export const ENDPOINT_VARS: Record<string, string | null> = {
   authenticator_type: "/authentication#authenticator-type",
   automod_rule: "/resources/auto-moderation#automod-rule-object",
   avatar: "/resources/user#avatar-structure",
+  badge: "/resources/user#badge-ids",
   channel: "/resources/channel#channel-object",
   classification: "/resources/safety-hub#classification-object",
   cloud_attachment: "/topics/cloud-uploads#cloud-attachment-object",
