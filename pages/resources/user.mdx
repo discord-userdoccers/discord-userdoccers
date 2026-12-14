@@ -266,27 +266,27 @@ Premium types denote the level of premium a user has. Visit the [Nitro](https://
 
 ###### User Badge Structure
 
-| Field                      | Type                                                      | Description                                     |
-| -------------------------- | --------------------------------------------------------- | ----------------------------------------------- |
-| badge_id                   | integer                                                   | The [badge ID](#badge-ids)                      |
-| name                       | string                                                    | The badge's display name                        |
-| rarity                     | integer                                                   | The badge's rarity                              |
-| simple_icon_url            | string                                                    | URL of the simple vector icon                   |
-| simple_icon_raster_url     | string                                                    | URL of the simple raster icon                   |
-| is_earnable                | boolean                                                   | Whether the badge can be earned                 |
-| owned                      | boolean                                                   | Whether the user owns the badge                 |
-| hidden                     | boolean                                                   | Whether the user has hidden the badge           |
-| obtained_at?               | ISO8601 timestamp                                         | When the user obtained the badge                |
-| description?               | string                                                    | How the badge is obtained                       |
-| info_label?                | string                                                    | A short label or status message                 |
-| complex_icon_static_url?   | string                                                    | URL of the static detailed icon                 |
-| complex_icon_animated_url? | string                                                    | URL of the animated detailed icon               |
-| leveling_instructions? ^1^ | string                                                    | How to unlock more tiers                        |
-| current_tier? ^1^          | string                                                    | The key of the user's current tier              |
-| next_tier? ^1^             | string                                                    | The key of the next tier                        |
-| tier_obtained_at? ^1^      | map[string, ISO8601 timestamp]                            | When the user obtained each tier, keyed by tier |
-| tiers? ^1^                 | array[[badge tier](#badge-tier-structure) object]         | The badge's tiers                               |
-| progress? ^1^              | array[[badge progress](#badge-progress-structure) object] | The user's progress toward the next tier        |
+| Field                      | Type                                                      | Description                                                      |
+| -------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------- |
+| badge_id                   | integer                                                   | The [badge ID](#badge-ids)                                       |
+| name                       | string                                                    | The badge's display name                                         |
+| rarity                     | integer                                                   | The badge's rarity                                               |
+| simple_icon_url            | string                                                    | URL of the simple vector icon                                    |
+| simple_icon_raster_url     | string                                                    | URL of the simple raster icon                                    |
+| is_earnable                | boolean                                                   | Whether the badge can be earned                                  |
+| owned                      | boolean                                                   | Whether the user owns the badge                                  |
+| hidden                     | boolean                                                   | Whether the user has hidden the badge                            |
+| obtained_at?               | ISO8601 timestamp                                         | When the user obtained the badge                                 |
+| description?               | string                                                    | A description of the badge, which can explain how it is obtained |
+| info_label?                | string                                                    | A short label or status message                                  |
+| complex_icon_static_url?   | string                                                    | URL of the static detailed icon                                  |
+| complex_icon_animated_url? | string                                                    | URL of the animated detailed icon                                |
+| leveling_instructions? ^1^ | string                                                    | How to unlock more tiers                                         |
+| current_tier? ^1^          | string                                                    | The key of the user's current tier                               |
+| next_tier? ^1^             | string                                                    | The key of the next tier                                         |
+| tier_obtained_at? ^1^      | map[string, ISO8601 timestamp]                            | When the user obtained each tier, keyed by tier                  |
+| tiers? ^1^                 | array[[badge tier](#badge-tier-structure) object]         | The badge's tiers                                                |
+| progress? ^1^              | array[[badge progress](#badge-progress-structure) object] | The user's progress toward the next tier                         |
 
 ^1^ These fields can appear on badges with tiers, such as Nitro and Server Boosting.
 
@@ -397,18 +397,18 @@ Premium types denote the level of premium a user has. Visit the [Nitro](https://
 | --------------------- | ------- | ------------------------------------------ |
 | progress_type         | integer | The type of progress being measured        |
 | current               | number  | The user's current progress                |
-| floor                 | number  | The lower bound for the current tier range |
-| threshold             | ?number | The target for the next tier               |
+| floor                 | number  | The lower bound of the progress range      |
+| threshold             | ?number | The target for the next tier, if any       |
 | unit                  | ?string | The unit used to measure progress          |
 | window                | unknown | The progress window, observed as null      |
 | progress_helper_text? | string  | Display text describing remaining progress |
 
 ###### User Badge Settings Structure
 
-| Field         | Type           | Description                                                                          |
-| ------------- | -------------- | ------------------------------------------------------------------------------------ |
-| display_order | array[integer] | The [badge IDs](#user-badge-structure) shown on the user's profile, in display order |
-| hidden_badges | array[integer] | The [badge IDs](#user-badge-structure) hidden from the user's profile                |
+| Field         | Type           | Description                                                               |
+| ------------- | -------------- | ------------------------------------------------------------------------- |
+| display_order | array[integer] | The [badge IDs](#badge-ids) shown on the user's profile, in display order |
+| hidden_badges | array[integer] | The [badge IDs](#badge-ids) hidden from the user's profile                |
 
 ###### Example User Badge Settings
 
@@ -1338,7 +1338,7 @@ Modifies the current user's profile. Returns the updated [profile metadata](#pro
   List Current User Badges
 </RouteHeader>
 
-Returns an object with a `badges` array of [user badge](#user-badge-structure) objects. The list includes badges the current user owns and badges they have yet to collect.
+Returns an object with a `badges` array of [user badge](#user-badge-structure) objects. The list includes owned and unowned badges, including badges that cannot currently be earned.
 
 <RouteHeader method="GET" url="/users/@me/badges/{badge.id}">
   Get Current User Badge
@@ -1348,9 +1348,9 @@ Returns a single [user badge](#user-badge-structure) for the current user. Use t
 
 ###### Query String Params
 
-| Field          | Type    | Description                                                                                      |
-| -------------- | ------- | ------------------------------------------------------------------------------------------------ |
-| with_progress? | boolean | Whether to include tier progress. Omitting this parameter included progress for Server Boosting. |
+| Field          | Type    | Description                                                                                                                                                                     |
+| -------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| with_progress? | boolean | Whether to include the badge's `progress` field. For Server Boosting, `false` omitted `progress` and preserved tier data. Omitting the parameter had the same effect as `true`. |
 
 <RouteHeader method="PATCH" url="/users/@me/badges/settings">
   Modify User Badge Settings
@@ -1361,16 +1361,15 @@ Modifies which of the current user's badges are shown on their profile, and in w
 <Alert type="info">
 
 Both lists replace the existing settings. To hide a badge, remove its ID from `display_order` and add it to `hidden_badges`; to show it again, do the opposite.
-The official client only allows premium users to customize their badges.
 
 </Alert>
 
 ###### JSON Params
 
-| Field         | Type           | Description                                                                            |
-| ------------- | -------------- | -------------------------------------------------------------------------------------- |
-| display_order | array[integer] | The [badge IDs](#user-badge-structure) to show on the user's profile, in display order |
-| hidden_badges | array[integer] | The [badge IDs](#user-badge-structure) to hide from the user's profile                 |
+| Field         | Type           | Description                                                                 |
+| ------------- | -------------- | --------------------------------------------------------------------------- |
+| display_order | array[integer] | The [badge IDs](#badge-ids) to show on the user's profile, in display order |
+| hidden_badges | array[integer] | The [badge IDs](#badge-ids) to hide from the user's profile                 |
 
 <RouteHeader method="POST" url="/users/@me/badges/{badge.id}/acknowledge">
   Acknowledge User Badge
