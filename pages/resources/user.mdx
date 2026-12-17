@@ -102,6 +102,7 @@ For users with migrated accounts, default avatar URLs will be based on the user 
 | has_bounced_email? ^1^       | boolean                                                                  | Whether the user's email has failed to deliver and is no longer valid                                           |
 | authenticator_types? ^3^     | array[integer]                                                           | The [types of multi-factor authenticators](#authenticator-type) the user has enabled                            |
 | analytics_token ^1^ ^5^      | string                                                                   | The token used for analytical tracking requests                                                                 |
+| typing_indicator_style? ^1^  | ?[typing indicator style](#typing-indicator-style-structure) object      | The user's custom typing indicator                                                                              |
 
 ^1^ Not included when fetching a user via OAuth2.
 
@@ -461,6 +462,59 @@ How a user's name gets displayed, such as font, colors, gradient, glow.
 | 1003  | TEST_3   | Falls back to solid                            | 1      |
 | 1004  | TEST_4   | Falls back to solid                            | 1      |
 
+### Typing Indicator Style Object
+
+Custom emojis, animations, and text for a user's typing indicator.
+
+###### Typing Indicator Style Structure
+
+| Field             | Type                                                                      | Description                                                                         |
+| ----------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| emojis ^1^        | array[[typing indicator emoji](#typing-indicator-emoji-structure) object] | The emojis to display instead of the typing dots                                    |
+| animation         | integer                                                                   | The [animation of the typing indicator](#typing-indicator-animation) dots or emojis |
+| typing_suggestion | integer                                                                   | The [text displayed](#typing-indicator-suggestion) for the typing indicator         |
+
+^1^ Exactly 3 emojis, or none must be provided.
+
+###### Typing Indicator Emoji Structure
+
+| Field                | Type      | Description                |
+| -------------------- | --------- | -------------------------- |
+| custom_emoji_id? ^1^ | snowflake | The ID of the custom emoji |
+| unicode_emoji? ^1^   | string    | The unicode emoji          |
+| animated             | boolean   | If the emoji is animated   |
+
+^1^ These fields are mutually exclusive. At least one must be provided.
+
+###### Typing Indicator Animation
+
+| Value | Name    | Description       |
+| ----- | ------- | ----------------- |
+| 0     | DEFAULT | Default animation |
+| 1     | PULSE   | Pulsing animation |
+| 2     | RING    | Ringing animation |
+| 3     | WAVE    | Waving animation  |
+
+###### Typing Indicator Suggestion
+
+| Value | Name        | Rendered Content                     |
+| ----- | ----------- | ------------------------------------ |
+| 0     | DEFAULT     | "\{display_name\} is typing..."      |
+| 1     | YAPPING     | "\{display_name\} is yapping..."     |
+| 2     | VENTING     | "\{display_name\} is venting..."     |
+| 3     | OVERSHARING | "\{display_name\} is oversharing..." |
+| 4     | BARKING     | "\{display_name\} is barking..."     |
+| 5     | BABBLING    | "\{display_name\} is babbling..."    |
+| 6     | DAYDREAMING | "\{display_name\} is daydreaming..." |
+| 7 ^1^ | MEOWING     | "\{display_name\} is meowing..."     |
+| 8     | PURRING     | "\{display_name\} is purring..."     |
+| 9     | CHIRPING    | "\{display_name\} is chirping..."    |
+| 10    | KEYSMASHING | "\{display_name\} is keysmashing..." |
+| 11    | THINKING    | "\{display_name\} is thinking..."    |
+| 12    | SQUEAKING   | "\{display_name\} is squeaking..."   |
+
+^1^ May be rendered differently depending on the user's [locale](/reference#locales).
+
 ### Profile Metadata Object
 
 A user's profile metadata.
@@ -802,33 +856,34 @@ At least one active Gateway session is required to modify a user account's usern
 
 ###### JSON Params
 
-| Field                     | Type                               | Description                                                                                                                                                       |
-| ------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| username? ^5^             | string                             | The user's username (2-32 characters)                                                                                                                             |
-| discriminator? ^5^        | string                             | The user's stringified 4-digit Discord tag; can only be changed for users with an applicable premium plan, which triggers a reroll after the subscription expires |
-| global_name? ^5^          | ?string                            | The user's display name (1-32 characters)                                                                                                                         |
-| avatar?                   | ?[image data](/reference#cdn-data) | The user's avatar; can be animated when the user has an applicable premium plan                                                                                   |
-| avatar_description?       | ?string                            | The description of the new user avatar, usually in the format "\{filename\}, added \{date\}" (max 1024 characters)                                                |
-| avatar_id?                | string                             | The ID of the recent avatar to use                                                                                                                                |
-| avatar_decoration_sku_id? | ?snowflake                         | The SKU ID of the user's avatar decoration                                                                                                                        |
-| nameplate_sku_id?         | ?snowflake                         | The SKU ID of the user's nameplate                                                                                                                                |
-| display_name_font_id?     | ?integer                           | The [display name font](#display-name-font) to use; can only be changed for premium users                                                                         |
-| display_name_effect_id?   | ?integer                           | The [display name effect](#display-name-effect) to use; can only be changed for premium users                                                                     |
-| display_name_colors?      | ?array[integer]                    | The display name colors to use encoded as an array of integers representing hexadecimal color codes (max 2); can only be changed for premium users                |
-| email?                    | string                             | The user's email address; if changing from a verified email, `email_token` must be provided                                                                       |
-| email_token? ^4^          | string                             | The user's email token from their previous email                                                                                                                  |
-| pronouns?                 | ?string                            | The user's pronouns (max 40 characters)                                                                                                                           |
-| bio?                      | ?string                            | The user's bio (max 190 characters)                                                                                                                               |
-| banner?                   | ?[image data](/reference#cdn-data) | The user's banner; can only be changed for premium users                                                                                                          |
-| accent_color?             | ?integer                           | The user's banner color encoded as an integer representation of a hexadecimal color code                                                                          |
-| flags?                    | integer                            | The user's [flags](#user-flags) (only `PREMIUM_PROMO_DISMISSED` and `HAS_UNREAD_URGENT_MESSAGES` can be set)                                                      |
-| date_of_birth? ^2^        | ISO8601 timestamp                  | The user's date of birth; can only be set once                                                                                                                    |
-| password? ^1^             | string                             | The user's current password; if the account does not have a password, this sets it                                                                                |
-| new_password? ^3^         | string                             | The user's new password (8-72 characters)                                                                                                                         |
-| push_provider? ^6^        | string                             | The [push notification provider](/topics/push-notifications#push-notification-provider) of the device                                                             |
-| push_token? ^6^           | string                             | The push notification token to register                                                                                                                           |
-| push_voip_provider? ^6^   | string                             | The VOIP [push notification provider](/topics/push-notifications#push-notification-provider) of the device                                                        |
-| push_voip_token? ^6^      | string                             | The VOIP push notification token to register                                                                                                                      |
+| Field                     | Type                                                                | Description                                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| username? ^5^             | string                                                              | The user's username (2-32 characters)                                                                                                                             |
+| discriminator? ^5^        | string                                                              | The user's stringified 4-digit Discord tag; can only be changed for users with an applicable premium plan, which triggers a reroll after the subscription expires |
+| global_name? ^5^          | ?string                                                             | The user's display name (1-32 characters)                                                                                                                         |
+| avatar?                   | ?[image data](/reference#cdn-data)                                  | The user's avatar; can be animated when the user has an applicable premium plan or if the user is a bot                                                           |
+| avatar_description?       | ?string                                                             | The description of the new user avatar, usually in the format "\{filename\}, added \{date\}" (max 1024 characters)                                                |
+| avatar_id?                | string                                                              | The ID of the recent avatar to use                                                                                                                                |
+| avatar_decoration_sku_id? | ?snowflake                                                          | The SKU ID of the user's avatar decoration                                                                                                                        |
+| nameplate_sku_id?         | ?snowflake                                                          | The SKU ID of the user's nameplate                                                                                                                                |
+| display_name_font_id?     | ?integer                                                            | The [display name font](#display-name-font) to use; can only be changed for premium users                                                                         |
+| display_name_effect_id?   | ?integer                                                            | The [display name effect](#display-name-effect) to use; can only be changed for premium users                                                                     |
+| display_name_colors?      | ?array[integer]                                                     | The display name colors to use encoded as an array of integers representing hexadecimal color codes (max 2); can only be changed for premium users                |
+| email?                    | string                                                              | The user's email address; if changing from a verified email, `email_token` must be provided                                                                       |
+| email_token? ^4^          | string                                                              | The user's email token from their previous email                                                                                                                  |
+| pronouns?                 | ?string                                                             | The user's pronouns (max 40 characters)                                                                                                                           |
+| bio?                      | ?string                                                             | The user's bio (max 190 characters)                                                                                                                               |
+| banner?                   | ?[image data](/reference#cdn-data)                                  | The user's banner; can only be changed for premium users and bots                                                                                                 |
+| accent_color?             | ?integer                                                            | The user's banner color encoded as an integer representation of a hexadecimal color code                                                                          |
+| flags?                    | integer                                                             | The user's [flags](#user-flags) (only `PREMIUM_PROMO_DISMISSED` and `HAS_UNREAD_URGENT_MESSAGES` can be set)                                                      |
+| date_of_birth? ^2^        | ISO8601 timestamp                                                   | The user's date of birth; can only be set once                                                                                                                    |
+| password? ^1^             | string                                                              | The user's current password; if the account does not have a password, this sets it                                                                                |
+| new_password? ^3^         | string                                                              | The user's new password (8-72 characters)                                                                                                                         |
+| push_provider? ^6^        | string                                                              | The [push notification provider](/topics/push-notifications#push-notification-provider) of the device                                                             |
+| push_token? ^6^           | string                                                              | The push notification token to register                                                                                                                           |
+| push_voip_provider? ^6^   | string                                                              | The VOIP [push notification provider](/topics/push-notifications#push-notification-provider) of the device                                                        |
+| push_voip_token? ^6^      | string                                                              | The VOIP push notification token to register                                                                                                                      |
+| typing_indicator_style?   | ?[typing indicator style](#typing-indicator-style-structure) object | The user's custom typing indicator                                                                                                                                |
 
 ^1^ Required for changing `username`, `discriminator`, `email`, `date_of_birth`, or `new_password`.
 
