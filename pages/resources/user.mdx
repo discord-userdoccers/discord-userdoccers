@@ -1952,13 +1952,26 @@ Returns the current user's premium usage for various perks. Only available for u
   List Saved Messages
 </RouteHeader>
 
-Returns message bookmarks and reminders for the current user.
+Returns message bookmarks and reminders for the current user. When `bookmark_ids` is true, the response contains bookmark IDs and reminder objects.
+
+###### Query String Params
+
+| Field         | Type    | Description                                         |
+| ------------- | ------- | --------------------------------------------------- |
+| bookmark_ids? | boolean | Whether to return bookmark IDs and reminder objects |
 
 ###### Response Body
 
 | Field   | Type                                                    | Description                |
 | ------- | ------------------------------------------------------- | -------------------------- |
 | results | array[[saved message](#saved-message-structure) object] | The list of saved messages |
+
+###### Response Body with `bookmark_ids=true`
+
+| Field        | Type                                                    | Description                        |
+| ------------ | ------------------------------------------------------- | ---------------------------------- |
+| bookmark_ids | array[snowflake]                                        | The IDs of the bookmarked messages |
+| reminders    | array[[saved message](#saved-message-structure) object] | The list of message reminders      |
 
 ###### Saved Message Structure
 
@@ -1981,6 +1994,32 @@ Returns message bookmarks and reminders for the current user.
 | notes           | string             | Unknown                                  |
 | due_at          | ?ISO8601 timestamp | When the reminder is due                 |
 
+<RouteHeader method="GET" url="/users/@me/saved-messages/bookmarks">
+  List Bookmarks
+</RouteHeader>
+
+Returns a page of message bookmarks for the current user. See [List Saved Messages](#list-saved-messages) for reminders.
+
+###### Query String Params
+
+| Field   | Type              | Description                                  |
+| ------- | ----------------- | -------------------------------------------- |
+| before? | ISO8601 timestamp | The bookmark timestamp to get results before |
+| limit?  | integer           | The maximum number of bookmarks to return    |
+
+###### Response Body
+
+| Field    | Type                                                    | Description                           |
+| -------- | ------------------------------------------------------- | ------------------------------------- |
+| results  | array[[saved message](#saved-message-structure) object] | The list of bookmarks                 |
+| has_more | boolean                                                 | Whether more bookmarks can be fetched |
+
+###### Pagination
+
+1. Omit `before` on the first request, for example `GET /users/@me/saved-messages/bookmarks?limit=25`.
+2. If `has_more` is true, use the last item's `save_data.saved_at` as the URL-encoded `before` value on the next request.
+3. Stop when `has_more` is false.
+
 <RouteHeader method="PUT" url="/users/@me/saved-messages/{channel.id}/{message.id}">
   Save Message
 </RouteHeader>
@@ -1998,12 +2037,93 @@ A maximum number of 200 saved messages without a reminder can be saved per user.
 | Field   | Type               | Description              |
 | ------- | ------------------ | ------------------------ |
 | due_at? | ?ISO8601 timestamp | When the reminder is due |
+| source? | unknown            | Unknown                  |
 
 <RouteHeader method="DELETE" url="/users/@me/saved-messages/{channel.id}/{message.id}">
   Unsave Message
 </RouteHeader>
 
 Unsaves a message for the current user. Returns a 204 empty response on success. Fires a [Saved Message Delete](/gateway/gateway-events#saved-message-delete) Gateway event.
+
+<RouteHeader method="GET" url="/users/@me/scheduled-messages">
+  List Scheduled Messages
+</RouteHeader>
+
+Returns an array of [scheduled message](#scheduled-message-structure) objects for the current user.
+
+###### Scheduled Message Structure
+
+| Field                | Type                                                                     | Description                                  |
+| -------------------- | ------------------------------------------------------------------------ | -------------------------------------------- |
+| id                   | snowflake                                                                | The ID of the scheduled message              |
+| user_id              | snowflake                                                                | The ID of the user who scheduled the message |
+| scheduled_message_id | snowflake                                                                | The ID of the scheduled message              |
+| send_at_timestamp    | ISO8601 timestamp                                                        | When the message is scheduled to send        |
+| create_args          | [scheduled message data](#scheduled-message-data-structure) object       | The message creation data                    |
+| state                | integer                                                                  | The state of the scheduled message           |
+| attachment_uploads?  | array[partial [attachment](/resources/message#attachment-object) object] | Attachment upload data                       |
+| message_preview      | [message](/resources/message#message-object) object                      | A preview of the message                     |
+| scheduled_message    | [scheduled message data](#scheduled-message-data-structure) object       | The message data for the scheduled send      |
+
+###### Scheduled Message Data Structure
+
+| Field             | Type                                                                              | Description                                           |
+| ----------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| channel_id        | snowflake                                                                         | The ID of the destination channel                     |
+| content           | string                                                                            | The message contents                                  |
+| type              | integer                                                                           | The [message type](/resources/message#message-type)   |
+| flags             | integer                                                                           | The [message flags](/resources/message#message-flags) |
+| message_reference | ?[message reference](/resources/message#message-reference-structure) object       | The referenced message                                |
+| allowed_mentions  | ?[allowed mention](/resources/message#allowed-mentions-object) object             | Allowed mentions for the message                      |
+| poll              | ?[poll create](/resources/message#poll-create-structure) object                   | The poll to include                                   |
+| sticker_ids       | array[snowflake]                                                                  | The IDs of the stickers to send                       |
+| forward_only      | ?[message forward only](/resources/message#message-forward-only-structure) object | What to include in a forwarded message                |
+
+<RouteHeader method="POST" url="/users/@me/scheduled-messages">
+  Create Scheduled Message
+</RouteHeader>
+
+Schedules a message. Returns a [scheduled message](#scheduled-message-structure) object on success.
+
+###### JSON Params
+
+| Field               | Type                                                                       | Description                                           |
+| ------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------- |
+| channel_id          | snowflake                                                                  | The ID of the destination channel                     |
+| scheduled_timestamp | ISO8601 timestamp                                                          | When to send the message                              |
+| content?            | string                                                                     | The message contents                                  |
+| flags?              | integer                                                                    | The [message flags](/resources/message#message-flags) |
+| message_reference?  | [message reference](/resources/message#message-reference-structure) object | The referenced message                                |
+| allowed_mentions?   | [allowed mention](/resources/message#allowed-mentions-object) object       | Allowed mentions for the message                      |
+| sticker_ids?        | array[snowflake]                                                           | The IDs of the stickers to send                       |
+| poll?               | [poll create](/resources/message#poll-create-structure) object             | The poll to include                                   |
+| attachments?        | array[partial [attachment](/resources/message#attachment-object) object]   | The uploaded attachments                              |
+
+<RouteHeader method="PATCH" url="/users/@me/scheduled-messages/{scheduled_message.id}">
+  Modify Scheduled Message
+</RouteHeader>
+
+Updates a scheduled message. Returns a [scheduled message](#scheduled-message-structure) object on success.
+
+###### JSON Params
+
+| Field                | Type              | Description                                           |
+| -------------------- | ----------------- | ----------------------------------------------------- |
+| scheduled_timestamp? | ISO8601 timestamp | When to send the message                              |
+| content?             | string            | The message contents                                  |
+| flags?               | integer           | The [message flags](/resources/message#message-flags) |
+
+<RouteHeader method="DELETE" url="/users/@me/scheduled-messages/{scheduled_message.id}">
+  Delete Scheduled Message
+</RouteHeader>
+
+Cancels a scheduled message. Returns a 204 empty response on success.
+
+<RouteHeader method="POST" url="/users/@me/scheduled-messages/{scheduled_message.id}/send">
+  Send Scheduled Message
+</RouteHeader>
+
+Sends a scheduled message immediately. Returns the sent [message](/resources/message#message-object) object on success.
 
 <RouteHeader method="POST" url="/age-verification/verify">
   Verify Age
