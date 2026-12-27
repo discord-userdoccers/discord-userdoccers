@@ -1,0 +1,346 @@
+# Game Organizations
+
+TODO
+
+### Game Organization Object
+
+###### Game Organization Structure
+
+| Field                | Type       | Description                                        |
+| -------------------- | ---------- | -------------------------------------------------- |
+| game_organization_id | string     | The ID of the game organization                    |
+| application_id?      | ?snowflake | The ID of the organization application             |
+| name                 | string     | The name of the game organization (?? ^1^)         |
+| description?         | ?string    | The description of the game organization           |
+| icon_url             | ??????     | ???                                                |
+| member_count?        | ?integer   | Number of members in the game organization         |
+| max_members?         | ?integer   | Maximum number of members in the game organization |
+| guild_id?            | snowflake  | The ID of the linked guild                         |
+
+^1^ (documenting `name` as required because `name: null` errors with required in modify game org)
+
+### Linkable Game Organization Object
+
+This structure is a superset of the [game organization](#game-organization-object) object with the following additional fields:
+
+###### Linkable Game Organization Structure
+
+| Field                      | Type                                                                            | Description                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| user_is_blocked_from_link? | boolean                                                                         | Whether the user is blocked from linking the game organization (default false) |
+| channels                   | array[[game organization channel](#game-organization-channel-structure) object] | Channels in the game organization                                              |
+| roles                      | array[[game organization role](#game-organization-role-structure) object]       | Roles in the game organization                                                 |
+| member                     | [game organization member](#game-organization-member-structure) object          | The member representing the current user                                       |
+
+###### Game Organization Channel Structure
+
+| Field    | Type      | Description             |
+| -------- | --------- | ----------------------- |
+| lobby_id | snowflake | The ID of the lobby     |
+| name     | string    | The name of the channel |
+
+###### Game Organization Role Structure
+
+| Field      | Type      | Description                                    |
+| ---------- | --------- | ---------------------------------------------- |
+| id         | snowflake | The ID of the role                             |
+| name       | string    | The name of the name                           |
+| can_invite | boolean   | Whether members with this role can link others |
+| can_link   | boolean   | Unknown                                        |
+
+###### Game Organization Member Structure
+
+| Field                      | Type             | Description                                                              |
+| -------------------------- | ---------------- | ------------------------------------------------------------------------ |
+| game_organization_role_ids | array[snowflake] | The IDs of game organization-related guild roles assigned to this member |
+
+### Game Organization Invite Object
+
+###### Game Organization Invite Structure
+
+| Field              | Type                                                                                           | Description                                        |
+| ------------------ | ---------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| code               | string                                                                                         | The code of the invite                             |
+| inviter_id         | snowflake                                                                                      | The ID of the user who created the invite          |
+| accepted           | boolean                                                                                        | Whether the invite is accepted by the current user |
+| guild              | [game organization invite guild](#game-organization-invite-guild-structure) object             | The game organization guild                        |
+| game_organization  | [game organization](#game-organization-object) object                                          | The game organization                              |
+| application_config | [game organization application config](#game-organization-application-config-structure) object | The game organization application config           |
+| application        | [organization application](#organization-application-structure) object                         | The organization application                       |
+| game               | [organization game](#organization-game-structure) object                                       | The organization game application                  |
+
+###### Game Organization Invite Guild Structure
+
+| Field                       | Type      | Description                                           |
+| --------------------------- | --------- | ----------------------------------------------------- |
+| id                          | snowflake | The ID of the guild                                   |
+| name                        | string    | The name of the guild                                 |
+| icon                        | ?string   | The guild's [icon hash](/reference#cdn-formatting)    |
+| approximate_member_count?   | integer   | Approximate count of total members in the guild       |
+| approximate_presence_count? | integer   | Approximate count of non-offline members in the guild |
+
+## Endpoints
+
+<RouteHeader method="GET" url="/guilds/{guild.id}/game-organizations">
+  Get Guild Game Organization
+</RouteHeader>
+
+Returns the game organization data associated for the given guild ID.
+
+###### Response Body
+
+| Field              | Type                                                                                           | Description                         |
+| ------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------- |
+| game_organization  | [game organization](#game-organization-object) object                                          | The game organization               |
+| application        | partial [application](/resources/application#application-object) object                        | The organization application        |
+| application_config | [game organization application config](#game-organization-application-config-structure) object | The organization application config |
+| game               | [organization game](#organization-game-structure) object                                       | The organization application game   |
+
+<RouteHeader method="PUT" url="/game-organizations">
+  Link Game Organization
+</RouteHeader>
+
+Links the game organization to the given guild ID.
+
+###### JSON Params
+
+| Field                 | Type                                                           | Description                                          |
+| --------------------- | -------------------------------------------------------------- | ---------------------------------------------------- |
+| guild_id              | snowflake                                                      | The ID of the guild                                  |
+| game_organization_id  | string                                                         | The ID of the game organization (max 256 characters) |
+| application_id?       | snowflake                                                      | The ID of the application                            |
+| channel_link_options? | map[snowflake, [channel link](#channel-link-structure) object] | A mapping of lobby IDs to channel link options       |
+
+###### Channel Link Structure
+
+| Field               | Type      | Description                                    | Types      |
+| ------------------- | --------- | ---------------------------------------------- | ---------- |
+| type                | integer   | The [type of channel link](#channel-link-type) | All        |
+| existing_channel_id | snowflake | The ID of the existing channel                 | `EXISTING` |
+| new_channel_name    | string    | The name of the new channel (1-100 characters) | `NEW`      |
+
+###### Channel Link Type
+
+| Value | Name     | Description |
+| ----- | -------- | ----------- |
+| 1     | EXISTING | Existing    |
+| 2     | NEW      | New         |
+
+###### Response Body
+
+| Field              | Type                                                                                           | Description                         |
+| ------------------ | ---------------------------------------------------------------------------------------------- | ----------------------------------- |
+| game_organization  | [game organization](#game-organization-object) object                                          | The game organization               |
+| application_config | [game organization application config](#game-organization-application-config-structure) object | The organization application config |
+| game               | [organization game](#organization-game-structure) object                                       | The organization application game   |
+
+###### Game Organization Application Config Structure
+
+| Field          | Type    | Description                                              |
+| -------------- | ------- | -------------------------------------------------------- |
+| display_noun   | string  | The [display noun](#game-organization-display-noun-type) |
+| character_mode | integer | The [character mode](#game-organization-character-mode)  |
+
+###### Organization Game Structure
+
+| Field | Type                                                    | Description          |
+| ----- | ------------------------------------------------------- | -------------------- |
+| id    | snowflake                                               | The ID of the game   |
+| name? | ?string                                                 | The name of the game |
+| icon? | ?[game media asset](#game-media-asset-structure) object | The icon of the game |
+
+###### Organization Application Structure
+
+| Field     | Type      | Description                     |
+| --------- | --------- | ------------------------------- |
+| id        | snowflake | The ID of the application       |
+| name?     | ?string   | The name of the application     |
+| icon_url? | ?string   | The URL to the application icon |
+
+###### Game Organization Display Noun Type
+
+| Value    | Description |
+| -------- | ----------- |
+| GUILD    | Guild       |
+| ALLIANCE | Alliance    |
+| CLAN     | Clan        |
+
+###### Game Organization Character Mode
+
+| Value | Name        | Description        |
+| ----- | ----------- | ------------------ |
+| 0     | UNSPECIFIED | Unspecified        |
+| 1     | SINGLE      | Single character   |
+| 2     | MULTI       | Multiple character |
+
+<RouteHeader method="PATCH" url="/game-organizations/{game_organization.game_organization_id}" supportsBot>
+  Modify Game Organization
+</RouteHeader>
+
+Modifies the game organization. (Supposedly? I can't test...) Returns the updated [game organization](#game-organization-object) object on success.
+
+###### JSON Params
+
+| Field           | Type                                                                                        | Description                                                       |
+| --------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
+| application_id? | snowflake                                                                                   | The ID of the application                                         |
+| name?           | string                                                                                      | The name of the game organization (1-100 characters)              |
+| description?    | ?string                                                                                     | The description of the game organization (max 300 characters)     |
+| icon_url?       | ?string                                                                                     | The URL to the game organization icon (max 2048 characters)       |
+| member_count?   | integer                                                                                     | Number of members in the game organization (1-2147483647)         |
+| max_members?    | integer                                                                                     | Maximum number of members in the game organization (1-2147483647) |
+| members? ^1^    | array[[game organization member update](#game-organization-member-update-structure) object] | Unknown (max 2000)                                                |
+| roles? ^1^      | array[[game organization role](#game-organization-role-structure) object]                   | Unknown (max 10)                                                  |
+
+^1^ If one of `members` items contains at least one item in `game_organization_role_ids` field, `roles` becomes a required field and only one of roles must be a default role.
+
+###### Game Organization Member Update Structure
+
+| Field                      | Type          | Description                                                             |
+| -------------------------- | ------------- | ----------------------------------------------------------------------- |
+| user_id                    | snowflake     | The ID of the user                                                      |
+| game_organization_role_ids | array[string] | The IDs of the game organization roles specified in outer `roles` array |
+ 
+###### Game Organization Role Structure
+
+| Field       | Type    | Description                                                        |
+| ----------- | ------- | ------------------------------------------------------------------ |
+| id          | string  | The ID of the role (1-256 characters)                              |
+| name        | string  | The name of the role (1-100 characters)                            |
+| is_default? | boolean | Whether the role is default game organization role for its members |
+
+<RouteHeader method="DELETE" url="/game-organizations/{game_organization.game_organization_id}">
+  Delete Game Organization
+</RouteHeader>
+
+Deletes the game organization. Returns a 204 empty response on success.
+
+###### Query String Params
+
+| Field           | Type      | Description               |
+| --------------- | --------- | ------------------------- |
+| application_id? | snowflake | The ID of the application |
+
+<RouteHeader method="GET" url="/game-organizations/linkable/@me/{application.id}">
+  Get Linkable Game Organizations
+</RouteHeader>
+
+Returns the game organizations that can be linked to a guild.
+
+###### Response Body
+
+| Field              | Type                                                                                           | Description                              |
+| ------------------ | ---------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| game_organizations | array[[linkable game organization](#linkable-game-organization-object) object]                 | The linkable game organizations          |
+| application_config | [game organization application config](#game-organization-application-config-structure) object | The game organization application config |
+
+<RouteHeader method="POST" url="/game-organizations/{application.id}/{game_organization.game_organization_id}/invites">
+  Create Game Organization Invite
+</RouteHeader>
+
+Creates an invite to the game organization.
+
+###### JSON Params
+
+| Field           | Type      | Description               |
+| --------------- | --------- | ------------------------- |
+| target_user_id? | snowflake | The ID of the target user |
+
+###### Response Body
+
+| Field | Type   | Description                                      |
+| ----- | ------ | ------------------------------------------------ |
+| code  | string | The code of the created game organization invite |
+
+<RouteHeader method="GET" url="/game-organization-invites/{game_organization_invite.code}">
+  Get Game Organization Invite
+</RouteHeader>
+
+Returns a [game organization invite](#game-organization-invite-object) object for the given code.
+
+<RouteHeader method="POST" url="/game-organization-invites/{game_organization_invite.code}/join">
+  Accept Game Organization Invite
+</RouteHeader>
+
+Accepts the game organization invite.
+
+###### JSON Params
+
+| Field         | Type   | Description                                |
+| ------------- | ------ | ------------------------------------------ |
+| character_id? | string | The ID of the character (1-256 characters) |
+
+###### Response Body
+
+| Field                                 | Type    | Description                                                            |
+| ------------------------------------- | ------- | ---------------------------------------------------------------------- |
+| game_organization_join_status         | integer | The [join status of game organization](#game-organization-join-status) |
+| game_organization_join_failure_reason | integer | The [join failure reason](#game-organization-join-faliure-reason)      |
+| guild_join_status?                    | integer | The [guild join status](#game-organization-guild-join-status)          |
+
+###### Game Organization Join Status
+
+| Value | Name   | Description |
+| ----- | ------ | ----------- |
+| 1     | JOINED | Joined      |
+| 2     | FAILED | Failed      |
+
+###### Game Organization Join Faliure Reason
+
+| Value | Name                    | Description                               |
+| ----- | ----------------------- | ----------------------------------------- |
+| 1     | ALREADY_JOINED          | User already joined the game organization |
+| 2     | IN_ANOTHER_ORGANIZATION | User is already in another organization   |
+| 3     | GUILD_FULL              | The game organization guild is full       |
+| 4     | OTHER                   | Other                                     |
+
+###### Game Organization Guild Join Status
+
+| Value | Name                 | Description                     |
+| ----- | -------------------- | ------------------------------- |
+| 1     | NEW_MEMBER           | User joined the guild           |
+| 2     | ALREADY_MEMBER       | User is already is in the guild |
+| 3     | PENDING_VERIFICATION | Verification pending            |
+| 4     | APPLICATION          | An application is submitted     |
+| 5     | FAILED               | Failed to join the guild        |
+
+<RouteHeader method="GET" url="/game-organization-invites/{game_organization_invite.code}/characters">
+  Get Game Organization Invite Characters
+</RouteHeader>
+
+Returns the characters available for the game organization.
+
+###### Response Body
+
+| Field      | Type                                                                                | Descripton                       |
+| ---------- | ----------------------------------------------------------------------------------- | -------------------------------- |
+| characters | array[[game organization character](#game-organization-character-structure) object] | The game organization characters |
+
+###### Game Organization Character Structure
+
+| Field       | Type    | Description                                            |
+| ----------- | ------- | ------------------------------------------------------ |
+| id          | string  | The ID of the character                                |
+| name        | string  | The name of the character                              |
+| eligible    | boolean | Whether the character is eligible for the current user |
+| description | ??????? | Unknown (I dont know if its null or optional)          |
+| icon_url?   | ?string | The URL to the character icon                          |
+
+<RouteHeader method="GET" url="/game-organizations/invitable/@me">
+  Get Invitable Game Organizations
+</RouteHeader>
+
+Returns a list of [invitable game organization](#invitable-game-organization-structure) objects.
+
+###### Query String Params
+
+| Field     | Type             | Description                   |
+| --------- | ---------------- | ----------------------------- |
+| guild_ids | array[snowflake] | The IDs of the guilds (1-200) |
+
+###### Invitable Game Organization Structure
+
+| Field             | Type                                                                   | Description                  |
+| ----------------- | ---------------------------------------------------------------------- | ---------------------------- |
+| game_organization | [game organization](#game-organization-object) object                  | The game organization        |
+| application       | [organization application](#organization-application-structure) object | The organization application |

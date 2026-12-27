@@ -31,6 +31,8 @@ export const ENDPOINT_VARS: Record<string, string | null> = {
   game: "/resources/game#game-object",
   game_claim: "/resources/game#game-claim-object",
   game_invite: "/resources/game-invite#game-invite-object",
+  game_organization: "/resources/game-organization#game-organization-object",
+  game_organization_invite: "/resources/game-organization#game-organization-invite-object",
   game_server: "/resources/guild#game-server-object",
   gift_code: "/resources/entitlement#gift-code-object",
   gift_code_batch: "/resources/entitlement#gift-code-batch-object",
