@@ -82,6 +82,10 @@ Any external service that integrates with Discord in some way, including many fi
 | embedded_activity_config? ^6^                | [embedded activity config](#embedded-activity-config-object) object                                                       | The configuration for the application's embedded activity                                                                                                                                                                        |
 | approved_consoles                            | array[integer]                                                                                                            | The [approved console types](#approvable-console-type) for social SDK builds                                                                                                                                                     |
 | pricing_localization_strategy                | string                                                                                                                    | The [pricing localization strategy](#pricing-localization-strategy) used for the application's store presence                                                                                                                    |
+| content_classification?                      | ?[application content classification data](#application-content-classification-data-structure) object                     | The application content classification data                                                                                                                                                                                      |
+| age_restriction?                             | [application age restriction data](#application-age-restriction-data-structure) object                                    | The age restriction data for the application                                                                                                                                                                                     |
+| developer_self_labels?                       | array[integer]                                                                                                            | The [content classification labels set for the application by its developer](#developer-self-label)                                                                                                                              |
+| can_edit_developer_self_labels?              | boolean                                                                                                                   | Whether the user can edit developer self labels                                                                                                                                                                                  |
 
 ^1^ The `primary_sku_id` and `slug` fields can be combined to form a URL to the application's primary store page like so: `https://discord.com/store/skus/{primary_sku_id}/{slug}`.
 
@@ -161,7 +165,7 @@ Further complicating things, some optional fields may be omitted if their value 
 | categories? ^6^                              | [category](/resources/application-directory#application-directory-category-object) object                                 | The application directory entry categories                                                                                                                                      |
 | directory_entry? ^6^                         | [directory entry](/resources/application-directory#application-directory-entry-object) object                             | The application directory entry                                                                                                                                                 |
 | position? ^6^                                | integer                                                                                                                   | The position of the application in the directory collection                                                                                                                     |
-| game_data_overrides?                         | [game data overrides](#game-data-overrides-object)                                                                        | The game data overrides for the application                                                                                                                                     |
+| content_classification?                      | ?[application content classification data](#application-content-classification-data-structure) object                     | The application content classification data                                                                                                                                     |
 
 ^1^ The `primary_sku_id` and `slug` fields can be combined to form a URL to the application's primary store page like so: `https://discord.com/store/skus/{primary_sku_id}/{slug}`.
 
@@ -224,7 +228,7 @@ containing the full set of flag bits.
 | 1 \<\< 30     | PARTNER                                | Application is a Discord partner                                                                                                                                      | Yes     |
 | 1 \<\< 33     | PARENT                                 | Application is a parent of a child application                                                                                                                        | Yes     |
 | 1 \<\< 34     | DISABLE_RELATIONSHIP_ACCESS            | Application cannot access relationship information                                                                                                                    | Yes     |
-| 1 \<\< 35     | STOREFRONT_ELIGIBLE                    | Application can create storefront listings                                                                                                                            | No      |
+| 1 \<\< 35     | SOCIAL_LAYER_STOREFRONT                | Application can create storefront listings                                                                                                                            | No      |
 | ~~1 \<\< 8~~  | ~~ALLOW_ASSETS~~                       | ~~Application can use activity assets~~                                                                                                                               | ~~No~~  |
 | ~~1 \<\< 9~~  | ~~ALLOW_ACTIVITY_ACTION_SPECTATE~~     | ~~Application can enable spectating activities~~                                                                                                                      | ~~No~~  |
 | ~~1 \<\< 10~~ | ~~ALLOW_ACTIVITY_ACTION_JOIN_REQUEST~~ | ~~Application can enable activity join requests~~                                                                                                                     | ~~No~~  |
@@ -630,6 +634,7 @@ Mapped URLs are available at `<application_id>.discordsays.com/<prefix>`.
 | displays_advertisements                   | boolean                                                                                               | Whether the activity displays advertisements                                                                          |
 | supported_locales ^2^                     | array[string]                                                                                         | The [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) country codes the activity is available in |
 | blocked_locales                           | array[string]                                                                                         | The [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) country codes the activity is blocked in   |
+| has_proxy_request_signing?                | boolean                                                                                               | Whether the activity has proxy request signing                                                                        |
 
 ^1^ Omitted in the [application object](#application-object).
 
@@ -797,25 +802,6 @@ It is in the format `<location_kind>-<location_guild_id>-<location_channel_id>`,
 }
 ```
 
-### Game Data Overrides Object
-
-###### Game Data Overrides Structure
-
-| Field                | Type                                                                 | Description                                                                                  |
-| -------------------- | -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| description?         | ?string                                                              | The description of the game                                                                  |
-| genres?              | array[integer]                                                       | The [genres](/resources/store#sku-genre) of the game                                         |
-| platforms?           | array[integer]                                                       | The [platforms that the game is available on](/resources/game#game-platform-type)            |
-| cover_hash?          | ?string                                                              | The application's default rich presence invite [cover image hash](/reference#cdn-formatting) |
-| screenshot_hashes?   | array[string]                                                        | The game's [screenshot hashes](/reference#cdn-formatting)                                    |
-| trailer_asset_ids?   | array[snowflake]                                                     | The IDs of game trailer assets                                                               |
-| websites?            | array[[game website](/resources/game#game-website-structure) object] | The websites relating to the game                                                            |
-| companies            | array[[company](/resources/game#company-structure) object]           | The companies working on the game                                                            |
-| shop_collection_ids? | array[snowflake]                                                     | The IDs of the storefront collections                                                        |
-| banner_hash?         | ?string                                                              | The game's [banner hash](/reference#cdn-formatting)                                          |
-| icon_hash?           | ?string                                                              | The game's [icon hash](/reference#cdn-formatting)                                            |
-| game_flags?          | integer                                                              | The [game's flags](/resources/game#game-flags)                                               |
-
 ### Application OAuth2 Asset Object
 
 ###### Application OAuth2 Asset Structure
@@ -877,6 +863,59 @@ It is in the format `<location_kind>-<location_guild_id>-<location_channel_id>`,
 | ------- | ----------------------------------- |
 | private | Whether the asset should be private |
 | public  | Whether the asset should be public  |
+
+###### Application Content Classification Data Structure
+
+| Field                     | Type                                                            | Description                                                                                         |
+| ------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| agency_ratings?           | map[string, [content rating](#content-rating-structure) object] | The content ratings of the application per [agency](#content-classification-agency)                 |
+| developer_age_restricted? | boolean                                                         | Whether the developer restricted the application for certain ages                                   |
+| developer_self_labels?    | array[integer]                                                  | The [content classification labels set for the application by its developer](#developer-self-label) |
+
+###### IGDB CSR Content Rating Structure
+
+| Field    | Type    | Description  |
+| -------- | ------- | ------------ |
+| category | integer | The category |
+| severity | integer | The severity |
+
+###### Developer Self Label
+
+| Value | Name                             | Description                      |
+| ----- | -------------------------------- | -------------------------------- |
+| 0     | DEVELOPER_SELF_LABEL_UNSPECIFIED | Unspecified developer self label |
+| 1     | SEXUALLY_EXPLICIT_CONTENT        | Sexually explicit content        |
+| 2     | GAMBLING                         | Gambling                         |
+| 3     | GORE                             | Gore                             |
+| 4     | DANGEROUS_REGULATED_GOODS        | Dangerous or regulated goods     |
+| 5     | OTHER_ADULT_CONTENT              | Other adult content              |
+
+###### Content Classification Agency
+
+| Value    | Description                         | Content Rating                                                       | Content Descriptor                                  |
+| -------- | ----------------------------------- | -------------------------------------------------------------------- | --------------------------------------------------- |
+| esrb     | Entertainment Software Rating Board | [ESRB Content Rating](#esrb-content-rating)                          | [ESRB Content Descriptor](#esrb-content-descriptor) |
+| pegi     | Pan European Game Information       | [PEGI Content Rating](#pegi-content-rating)                          | [PEGI Content Descriptor](#pegi-content-descriptor) |
+| gop      | GOP                                 | —                                                                    | —                                                   |
+| igdb     | IGDB                                | —                                                                    | —                                                   |
+| apple    | Apple                               | —                                                                    | —                                                   |
+| roblox   | Roblox                              | —                                                                    | —                                                   |
+| igdb_csr | IGDB CSR                            | [IGDB CSR content rating](#igdb-csr-content-rating-structure) object | —                                                   |
+
+###### Application Age Restriction Data Structure
+
+| Field                    | Type    | Description                                                                   |
+| ------------------------ | ------- | ----------------------------------------------------------------------------- |
+| status                   | string  | The [application age restriction status](#application-age-restriction-status) |
+| restricted_by_discord?   | boolean | Whether the application is restricted by Discord                              |
+| restricted_by_developer? | boolean | Whether the application is restricted by its developers                       |
+
+###### Application Age Restriction Status
+
+| Value    | Description                          |
+| -------- | ------------------------------------ |
+| EVERYONE | Application is not restricted        |
+| ADULT    | Application is restricted for adults |
 
 ### Application Role Connection Object
 
@@ -1320,6 +1359,7 @@ Modifies an application. User must be the owner of the application or developer 
 | discoverability_state?                   | integer                                                                                                                   | The current [application directory discoverability state](#application-discoverability-state) of the application (only `NOT_DISCOVERABLE` and `DISCOVERABLE` is supported)                 |
 | monetization_state?                      | integer                                                                                                                   | The current [application monetization state](#application-monetization-state) of the application (only `NONE` and `ENABLED` is supported)                                                  |
 | max_participants?                        | ?integer                                                                                                                  | The maximum possible participants in the application's embedded activity (-1 for no limit)                                                                                                 |
+| developer_self_labels?                   | array[integer]                                                                                                            | The [content classification labels set for the application by its developer](#developer-self-label) (max 100)                                                                              |
 
 ^1^ The sending of Gateway events over the interactions endpoint requires [interactions version 2](#application-interactions-version).
 
@@ -1628,6 +1668,7 @@ Modifies the embedded activity config for the given application ID. User must be
 | free_period_ends_at? **(deprecated)**   | ?ISO8601 timestamp                                                                                    | When the current free period for the activity ends, if any                                                       |
 | client_platform_config?                 | map[string, [embedded activity platform config](#embedded-activity-platform-config-structure) object] | The release configuration for the activity on each [platform](#embedded-activity-platform-type)                  |
 | shelf_rank?                             | integer                                                                                               | The rank of the activity in the activity shelf sort order                                                        |
+| has_proxy_request_signing?              | boolean                                                                                               | Whether the activity has proxy request signing                                                                   |
 
 <RouteHeader method="GET" url="/activities/{application.id}/instances/{channel.id}" deprecated>
   List Embedded Activity Instances
@@ -1873,6 +1914,12 @@ Deletes an application asset. User must be the owner of the application or devel
 </RouteHeader>
 
 Uploads an ephemeral attachment to the application. Must be a `multipart/form-data` body. Requires the [`EMBEDDED` application flag](#application-flags).
+
+###### Query String Params
+
+| Field       | Type      | Description           |
+| ----------- | --------- | --------------------- |
+| channel_id? | snowflake | The ID of the channel |
 
 ###### Form Params
 
@@ -2216,11 +2263,25 @@ Returns the currently available social SDK releases.
 | releases       | array[[social SDK release](#social-sdk-release-object) object] | The SDK releases              |
 | latest_version | string                                                         | The latest version of the SDK |
 
+<RouteHeader method="GET" url="/social-sdk/lua-releases">
+  List Social SDK Lua Releases
+</RouteHeader>
+
+Returns the currently available social SDK releases for Lua.
+
+###### Response Body
+
+| Field          | Type                                                           | Description                   |
+| -------------- | -------------------------------------------------------------- | ----------------------------- |
+| releases       | array[[social SDK release](#social-sdk-release-object) object] | The SDK releases              |
+| latest_version | string                                                         | The latest version of the SDK |
+
 <RouteHeader method="GET" url="/social-sdk/releases/{sdk_release.version}">
   Get Social SDK Release
 </RouteHeader>
 
 Returns a [social SDK release](#social-sdk-release-object) object for the given version.
+
 
 <RouteHeader method="POST" url="/applications/{application.id}/social-sdk/enable">
   Enable Social SDK
@@ -2237,6 +2298,18 @@ Enables social SDK features for the given application, applying the [`SOCIAL_LAY
 | game_or_studio_name?   | string  | The name of the company (max 100 characters)                   |
 | game_or_studio_url?    | string  | The URL of the company (max 512 characters)                    |
 | email_updates_consent? | boolean | Whether to receive emails about the social SDK (default false) |
+
+<RouteHeader method="GET" url="/applications/{application.id}/lua-sdk-access">
+  Get Lua SDK Access Eligibility
+</RouteHeader>
+
+Returns whether the application is eligible for Lua SDK access.
+
+###### Response Body
+
+| Field    | Type    | Description                                     |
+| -------- | ------- | ----------------------------------------------- |
+| eligible | boolean | Whether the application is eligible for Lua SDK |
 
 <RouteHeader method="GET" url="/applications/{application.id}/external-identity-provider-configurations">
   List Application External Identity Provider Configurations

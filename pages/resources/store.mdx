@@ -71,6 +71,8 @@ All objects serialized in the SKU inherit this behavior.
 | tenant_metadata?                          | [tenant metadata](#tenant-metadata-structure) object                           | Tenant metadata for the SKU                                                                                         |
 | powerup_metadata?                         | [guild powerup metadata](#guild-powerup-metadata-structure) object             | Guild powerup metadata for the SKU                                                                                  |
 | orbs_reward?                              | integer                                                                        | The amount of Orbs the SKU grants                                                                                   |
+| eligible_offers?                          | array[snowflake]                                                               | The IDs of the user offers eligible for the SKU                                                                     |
+| preview_asset_paths?                      | ?[SKU preview assets](#sku-preview-assets-structure) object                    | The SKU preview assets                                                                                              |
 
 ^1^ Only included for localized SKUs.
 
@@ -124,6 +126,8 @@ All objects serialized in the SKU inherit this behavior.
 | 1 \<\< 9  | CREATOR_MONETIZATION               | SKU is a guild creator monetization product                         |
 | 1 \<\< 10 | GUILD_PRODUCT                      | SKU is a guild product                                              |
 | 1 \<\< 11 | AVAILABLE_FOR_APPLICATION_GIFTING  | SKU is a giftable application product                               |
+| 1 \<\< 12 | AVAILABLE_ON_ANDROID               | SKU is available on Android                                         |
+| 1 \<\< 13 | AVAILABLE_ON_IOS                   | SKU is available on iOS                                             |
 
 ###### SKU Access Type
 
@@ -353,12 +357,14 @@ All objects serialized in the SKU inherit this behavior.
 
 | Field             | Type                                                           | Description                                                                      |
 | ----------------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| currency          | string                                                         | The lower-cased [ISO 4217](https://en.wikipedia.org/wiki/ISO_4217) currency code |
+| currency ^1^      | string                                                         | The lower-cased [ISO 4217](https://en.wikipedia.org/wiki/ISO_4217) currency code |
 | currency_exponent | integer                                                        | The exponent to convert the amount to the displayed currency unit                |
 | amount            | integer                                                        | The price amount in the smallest currency unit                                   |
 | sale_amount?      | integer                                                        | The sale price amount in the smallest currency unit                              |
 | sale_percentage?  | integer                                                        | The percentage discount of the sale price                                        |
 | premium?          | map[integer, [premium price](#premium-price-structure) object] | The price for premium users per [premium type](/resources/user#premium-type)     |
+
+^1^ The value can be `discord_orb` to represent price via virtual currency.
 
 ###### Premium Price Structure
 
@@ -380,6 +386,15 @@ All objects serialized in the SKU inherit this behavior.
 | ----- | ------------- | -------------------------- |
 | 1     | CONSTANT      | Regular pricing            |
 | 2     | APPLE_STICKER | Apple sticker pack pricing |
+
+###### SKU Preview Assets Structure
+
+| Field        | Type   | Description                              |
+| ------------ | ------ | ---------------------------------------- |
+| fg_static?   | string | The URL to the static foreground image   |
+| fg_animated? | string | The URL to the animated foreground image |
+| bg_static?   | string | The URL to the static background image   |
+| bg_animated? | string | The URL to the animated background image |
 
 ###### Tenant Metadata Structure
 
@@ -461,11 +476,23 @@ All objects serialized in the SKU inherit this behavior.
 | Field                           | Type                                                                | Description                                          |
 | ------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------- |
 | carousel_items                  | array[[store carousel item](#store-carousel-item-structure) object] | The carousel items for the listing                   |
-| label                           | string                                                              | The label for the listing                            |
+| label                           | ?string                                                             | The label for the listing                            |
 | expires_at                      | ?ISO8601 datetime                                                   | When the listing expires                             |
 | card_image_asset_id?            | snowflake                                                           | The store asset ID for the card image                |
-| card_background_image_asset_id? | snowflake                                                           | The store asset ID for the card background image     |
+| card_background_image_asset_id? | ?snowflake                                                          | The store asset ID for the card background image     |
 | price_tier?                     | integer                                                             | The [base price](#list-store-price-tiers) of the SKU |
+| price_tier_id?                  | snowflake                                                           | The ID of the price tier                             |
+| storefront_item_type?           | ?integer                                                            | The [type of storefront item](#storefront-item-type) |
+
+###### Storefront Item Type
+
+The values of this enum are currently unknown. Help us by figuring them out and [submitting a pull request](https://github.com/discord-userdoccers/discord-userdoccers/edit/master/pages/resources/store.mdx)!
+
+| Value | Name            | Description     |
+| ----- | --------------- | --------------- |
+| 0     | IN_GAME_ITEM    | In-game item    |
+| 1     | BUNDLE          | Bundle          |
+| 2     | IN_GAME_BALANCE | In-game balance |
 
 ###### Example SKU
 
@@ -546,12 +573,12 @@ All objects serialized in the listing inherit this behavior.
 
 ###### Store Listing Benefit Structure
 
-| Field       | Type                                                       | Description                    |
-| ----------- | ---------------------------------------------------------- | ------------------------------ |
-| id          | snowflake                                                  | The ID of the benefit          |
-| name        | string                                                     | The name of the benefit        |
-| description | string                                                     | The description of the benefit |
-| icon        | [store listing icon](#store-listing-icon-structure) object | The icon for the benefit       |
+| Field       | Type                                                        | Description                    |
+| ----------- | ----------------------------------------------------------- | ------------------------------ |
+| id          | snowflake                                                   | The ID of the benefit          |
+| name        | string                                                      | The name of the benefit        |
+| description | string                                                      | The description of the benefit |
+| icon        | ?[store listing icon](#store-listing-icon-structure) object | The icon for the benefit       |
 
 ###### Store Listing Icon Structure
 
@@ -659,10 +686,10 @@ A recurring payment to maintain entitlement to an SKU.
 
 ###### Subscription Prices Structure
 
-| Field                 | Type                                                                                | Description                                        |
-| --------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------- |
-| country_prices        | [country prices](#country-prices-structure) object                                  | The prices for the plan for the given country      |
-| payment_source_prices | map[snowflake, array[[unit price](/resources/payment#unit-price-structure) object]] | The prices for the plan per user payment source ID |
+| Field                  | Type                                                                                | Description                                        |
+| ---------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------- |
+| country_prices         | [country prices](#country-prices-structure) object                                  | The prices for the plan for the given country      |
+| payment_source_prices? | map[snowflake, array[[unit price](/resources/payment#unit-price-structure) object]] | The prices for the plan per user payment source ID |
 
 ###### Country Prices Structure
 
@@ -768,27 +795,31 @@ A collection of store listings in a unified showcase.
 
 ###### Storefront Structure
 
-| Field                      | Type                                                                    | Description                                    |
-| -------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------- |
-| application_id             | snowflake                                                               | The ID of the application                      |
-| application?               | partial [application](/resources/application#application-object) object | The application                                |
-| title                      | string                                                                  | The title of the storefront                    |
-| logo_asset_id?             | snowflake                                                               | The ID of the logo store asset                 |
-| light_theme_logo_asset_id? | snowflake                                                               | The ID of the logo store asset for light theme |
-| pages                      | array[[storefront page](#storefront-page-structure) object]             | The pages of the storefront                    |
-| store_listings             | array[[store listing](#store-listing-object) object]                    | The store listings                             |
-| assets                     | array[[store asset](#store-asset-object) object]                        | The store assets                               |
-| storefront_pricing?        | [storefront prices](#storefront-prices-object) object                   | The storefront prices                          |
+| Field                      | Type                                                                                | Description                                            |
+| -------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| id                         | snowflake                                                                           | The ID of the storefront                               |
+| published_at               | ?ISO8601 timestamp                                                                  | When the storefront was published at                   |
+| application_id             | snowflake                                                                           | The ID of the application                              |
+| application?               | partial [application](/resources/application#application-object) object             | The application                                        |
+| title                      | string                                                                              | The title of the storefront                            |
+| logo_asset_id?             | snowflake                                                                           | The ID of the logo store asset                         |
+| light_theme_logo_asset_id? | snowflake                                                                           | The ID of the logo store asset for light theme         |
+| pages                      | array[[storefront page](#storefront-page-structure) object]                         | The pages of the storefront                            |
+| store_listings             | array[[store listing](#store-listing-object) object]                                | The store listings                                     |
+| assets                     | array[[store asset](#store-asset-object) object]                                    | The store assets                                       |
+| storefront_pricing?        | [storefront prices](#storefront-prices-object) object                               | The storefront prices                                  |
+| promotions?                | map[snowflake, partial [storefront promotion](#storefront-promotion-object) object] | A mapping of storefront promotion IDs to the promotion |
 
 ###### Storefront Page Structure
 
-| Field          | Type                                                                        | Description                                      |
-| -------------- | --------------------------------------------------------------------------- | ------------------------------------------------ |
-| title?         | string                                                                      | The title of the page (max 256 characters)       |
-| leaderboard?   | [storefront leaderboard](#storefront-leaderboard-structure) object          | The leaderboard on the page                      |
-| sku_ids        | array[snowflake]                                                            | The IDs of the SKUs on the page (max 100)        |
-| custom_sku_ids | array[string]                                                               | The IDs of the custom SKUs on the page (max 100) |
-| sections?      | array[[storefront page section](#storefront-page-section-structure) object] | The sections on the page (max 5)                 |
+| Field          | Type                                                                        | Description                                                                                |
+| -------------- | --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| title?         | string                                                                      | The title of the page (max 256 characters)                                                 |
+| leaderboard?   | [storefront leaderboard](#storefront-leaderboard-structure) object          | The leaderboard on the page                                                                |
+| sku_ids        | array[snowflake]                                                            | The IDs of the SKUs on the page (max 100)                                                  |
+| custom_sku_ids | array[string]                                                               | The IDs of the custom SKUs on the page, in the same order as the `sku_ids` array (max 100) |
+| sections?      | array[[storefront page section](#storefront-page-section-structure) object] | The sections on the page (max 5)                                                           |
+| appearance?    | [storefront page appearance](#storefront-page-appearance-structure) object  | The page appearance                                                                        |
 
 ###### Storefront Leaderboard Structure
 
@@ -800,11 +831,513 @@ A collection of store listings in a unified showcase.
 
 ###### Storefront Page Section Structure
 
-| Field          | Type             | Description                                              |
-| -------------- | ---------------- | -------------------------------------------------------- |
-| title?         | string           | The title of the page section (max 256 characters)       |
-| sku_ids        | array[snowflake] | The IDs of the SKUs on the page section (max 100)        |
-| custom_sku_ids | array[string]    | The IDs of the custom SKUs on the page section (max 100) |
+| Field          | Type             | Description                                                                                        |
+| -------------- | ---------------- | -------------------------------------------------------------------------------------------------- |
+| title?         | string           | The title of the page section (max 256 characters)                                                 |
+| sku_ids        | array[snowflake] | The IDs of the SKUs on the page section (max 100)                                                  |
+| custom_sku_ids | array[string]    | The IDs of the custom SKUs on the page section, in the same order as the `sku_ids` array (max 100) |
+
+###### Storefront Page Appearance Structure
+
+| Field                      | Type       | Description                                |
+| -------------------------- | ---------- | ------------------------------------------ |
+| background_image_asset_id? | ?snowflake | The ID of the background image store asset |
+
+### Storefront Promotion Object
+
+###### Storefront Promotion Structure
+
+| Field               | Type                                                                                           | Description                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| id                  | snowflake                                                                                      | The ID of the storefront promotion                                                         |
+| application_id      | snowflake                                                                                      | The ID of the application                                                                  |
+| display_name?       | string                                                                                         | The display name of the storefront promotion                                               |
+| reward_type         | integer                                                                                        | The [type of storefront promotion reward config](#storefront-promotion-reward-config-type) |
+| reward_status?      | integer                                                                                        | The [status of storefront promotion reward eligibility](#storefront-reward-status)         |
+| reward_config       | [storefront promotion reward config](#storefront-promotion-reward-config-structure) object     | The storefront promotion reward config                                                     |
+| sku_ids?            | ?array[snowflake]                                                                              | The IDs of the SKUs                                                                        |
+| applies_to_all_skus | boolean                                                                                        | Whether the promotion applies to all SKUs                                                  |
+| include_bundles     | boolean                                                                                        | Whether the promotion includes bundle SKUs                                                 |
+| starts_at?          | ?ISO8601 timestamp                                                                             | When the promotion starts                                                                  |
+| ends_at?            | ?ISO8601 timestamp                                                                             | When the promotion ends                                                                    |
+| redemption_ends_at? | ?ISO8601 timestamp                                                                             | When the redemption ends                                                                   |
+| progress?           | ?[storefront promotion progress](#storefront-promotion-progress-structure) object              | The promotion progress                                                                     |
+| tenant_metadata?    | [storefront promotion tenant metadata](#storefront-promotion-tenant-metadata-structure) object | Tenant metadata for the promotion                                                          |
+
+###### Storefront Promotion Progress Structure
+
+| Field   | Type    | Description |
+| ------- | ------- | ----------- |
+| current | unknown | Unknown     |
+| target  | unknown | Unknown     |
+| label   | unknown | Unknown     |
+
+###### Storefront Promotion Tenant Metadata Structure
+
+| Field         | Type                                                                                                        | Description                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| collectibles? | ?[collectibles promotion metadata](#collectibles-promotion-metadata-structure) object                       | Collectibles promotion data            |
+| social_layer? | ?[social layer storefront promotion metadata](#social-layer-storefront-promotion-metadata-structure) object | Social layer storefront promotion data |
+
+###### Collectibles Promotion Metadata Structure
+
+| Field               | Type                                                                                                           | Description                                                                                    | Types                                                                |
+| ------------------- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| type                | string                                                                                                         | The [type of the collectibles promotion metadata](#collectibles-promotion-metadata-type)       | All                                                                  |
+| subtype?            | string                                                                                                         | The [subtype of the collectibles promotion metadata](#collectibles-promotion-metadata-subtype) | All                                                                  |
+| hero_rive_url?      | ?string                                                                                                        | The URL of the [Rive](https://rive.app/docs/runtimes/advanced-topic/format) hero animation     | All                                                                  |
+| blocks?             | ?map[string, [collectibles promotion metadata block](#collectibles-promotion-metadata-block-structure) object] | A mapping of [block types](#collectibles-promotion-metadata-block-type) to the blocks          | All                                                                  |
+| collection_id?      | ?snowflake                                                                                                     | The ID of the collection the promotion belongs to                                              | `COLLECT_AND_CLAIM`, `COLLECTION_SALE`                               |
+| shop_home           | [collectibles promotion metadata shop home](#collectibles-promotion-metadata-shop-home-structure) object       | Shop home-specific metadata                                                                    | `COLLECT_AND_CLAIM`                                                  |
+| index_page          | [collectibles promotion metadata index page](#collectibles-promotion-metadata-index-page-structure) object     | Index page-specific metadata                                                                   | `COLLECT_AND_CLAIM`                                                  |
+| shared              | [collectibles promotion shared metadata](#collectibles-promotion-shared-metadata-structure) object             | Shared metadata                                                                                | `COLLECT_AND_CLAIM`                                                  |
+| navigation?         | ?[collectibles promotion metadata navigation](#collectibles-promotion-metadata-navigation-structure) object    | Navigation data                                                                                | `COLLECT_AND_CLAIM`, `COLLECTION_SALE`, `COLLECTION_SEQUENCED_OFFER` |
+| countdown_style?    | string                                                                                                         | The [countdown style](#collectibles-promotion-metadata-countdown-style)                        | `COLLECT_AND_CLAIM`, `COLLECTION_SALE`, `COLLECTION_SEQUENCED_OFFER` |
+| show_countdown_cta? | boolean                                                                                                        | Whether to show countdown CTA                                                                  | `COLLECT_AND_CLAIM`, `COLLECTION_SALE`, `COLLECTION_SEQUENCED_OFFER` |
+| countdown_position? | string                                                                                                         | The [countdown position](#collectibles-promotion-metadata-countdown-position)                  | `COLLECT_AND_CLAIM`, `COLLECTION_SALE`, `COLLECTION_SEQUENCED_OFFER` |
+| show_upsell_blocks? | boolean                                                                                                        | Whether to show upsell blocks                                                                  | `COLLECT_AND_CLAIM`, `COLLECTION_SALE`                               |
+| position?           | ?integer                                                                                                       | The position of the promotion                                                                  | `COLLECTION_SEQUENCED_OFFER`                                         |
+| reward?             | [collectibles promotion metadata reward](#collectibles-promotion-metadata-reward-structure) object             | The information about the reward                                                               | `TARGETED_OFFER`                                                     |
+
+###### Collectibles Promotion Metadata Type
+
+| Value                      | Description                |
+| -------------------------- | -------------------------- |
+| TARGETED_OFFER             | Targeted offer             |
+| COLLECT_AND_CLAIM          | Collect and claim          |
+| COLLECTION_SALE            | Collection sale            |
+| COLLECTION_SEQUENCED_OFFER | Collection sequenced offer |
+
+###### Collectibles Promotion Metadata Subtype
+
+| Value    | Description |
+| -------- | ----------- |
+| TAKEOVER | Takeover    |
+| BASIC    | Basic       |
+
+###### Collectibles Promotion Metadata Icon Type
+
+| Value | Description |
+| ----- | ----------- |
+| TAG   | Tag         |
+| NITRO | Nitro       |
+| ORBS  | Orbs        |
+
+###### Collectibles Promotion Metadata Block Type
+
+| Value                 | Description                         |
+| --------------------- | ----------------------------------- |
+| PDP_PRICING_TAG       | Pricing tag on product display page |
+| CHECKOUT_OFFER_NOTICE | Checkout offer notice               |
+
+###### Collectibles Promotion Metadata Block Style
+
+| Value | Description |
+| ----- | ----------- |
+| BLUE  | Blue        |
+| GREEN | Green       |
+
+###### Collectibles Promotion Metadata Block Countdown Unit Type
+
+| Value | Description |
+| ----- | ----------- |
+| NONE  | None        |
+| DAYS  | Days        |
+| HOURS | Hours       |
+
+###### Collectibles Promotion Metadata Countdown Style
+
+| Value       | Description |
+| ----------- | ----------- |
+| LIGHT       | Light       |
+| DARK        | Dark        |
+| GRADIENT_V1 | Gradient v1 |
+| TRANSPARENT | Transparent |
+
+###### Collectibles Promotion Metadata Countdown Position
+
+| Value | Description |
+| ----- | ----------- |
+| LEFT  | Left        |
+| RIGHT | Right       |
+
+###### Collectibles Promotion Metadata Block Structure
+
+| Field          | Type    | Description                                                                              |
+| -------------- | ------- | ---------------------------------------------------------------------------------------- |
+| label?         | ?string | The label of the block                                                                   |
+| style?         | string  | The [style of the block](#collectibles-promotion-metadata-block-style)                   |
+| icon?          | string  | The [icon of the block](#storefront-promotion-icon-type)                                 |
+| countdown_unit | string  | The [type of countdown unit](#collectibles-promotion-metadata-block-countdown-unit-type) |
+
+###### Collectibles Promotion Metadata Shop Home Structure
+
+| Field         | Type                                                                                                             | Description                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| title?        | ?string                                                                                                          | The title of the shop home       |
+| description?  | ?string                                                                                                          | The description of the shop home |
+| reward_states | [collectibles promotion metadata reward states](#collectibles-promotion-metadata-reward-states-structure) object | The reward states                |
+| style?        | ?[collectibles promotion metadata style](#collectibles-promotion-metadata-style-structure) object                | The style metadata               |
+
+###### Collectibles Promotion Metadata Index Page Structure
+
+| Field         | Type                                                                                                             | Description                      |
+| ------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| description?  | ?string                                                                                                          | The description of the index page |
+| reward_states | [collectibles promotion metadata reward states](#collectibles-promotion-metadata-reward-states-structure) object | The reward states                 |
+| style?        | ?[collectibles promotion metadata style](#collectibles-promotion-metadata-style-structure) object                | The style metadata                |
+
+###### Collectibles Promotion Metadata Style Structure
+
+| Field         | Type    | Description |
+| ------------- | ------- | ----------- |
+| content_theme | unknown | Unknown     |
+
+###### Collectibles Promotion Shared Metadata Structure
+
+| Field       | Type                                                                                                        | Description     |
+| ----------- | ----------------------------------------------------------------------------------------------------------- | --------------- |
+| navigation? | ?[collectibles promotion metadata navigation](#collectibles-promotion-metadata-navigation-structure) object | Navigation data |
+
+###### Collectibles Promotion Metadata Navigation Structure
+
+| Field | Type                                                                                                                | Description      |
+| ----- | ------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| tab?  | ?[collectibles promotion metadata navigation tab](#collectibles-promotion-metadata-navigation-tab-structure) object | The tab metadata |
+
+###### Collectibles Promotion Metadata Navigation Tab Structure
+
+| Field  | Type    | Description                                            |
+| ------ | ------- | ------------------------------------------------------ |
+| title? | ?string | The title of the tab                                   |
+| icon?  | ?string | The [icon of the tab](#storefront-promotion-icon-type) |
+
+###### Collectibles Promotion Metadata Reward States Structure
+
+| Field       | Type                                                                                                                                   | Description                  |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| in_progress | [collectibles promotion metadata in progress reward states](collectibles-promotion-metadata-in-progress-reward-state-structure) object | The reward state in progress |
+| earned      | [collectibles promotion metadata reward progress](#collectibles-promotion-metadata-reward-progress-structure) object                   | The earned reward progress   |
+| consumed    | [collectibles promotion metadata reward progress](#collectibles-promotion-metadata-reward-progress-structure) object                   | The consumed reward progress |
+
+###### Collectibles Promotion Metadata Reward Progress Structure
+
+| Field     | Type    | Description                      |
+| --------- | ------- | -------------------------------- |
+| hero_url? | ?string | The URL of the hero banner image |
+
+###### Collectibles Promotion Metadata In Progress Reward State Structure
+
+| Field          | Type                                                                                                                        | Description        |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| progress_steps | array[[collectibles promotion metadata reward progress](#collectibles-promotion-metadata-reward-progress-structure) object] | The progress steps |
+
+###### Collectibles Promotion Metadata Reward Structure
+
+| Field       | Type                                                                                                       | Description                                     |
+| ----------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| storefront? | [collectibles promotion metadata storefront](#collectibles-promotion-metadata-storefront-structure) object | The information about the storefront            |
+| checkout?   | [collectibles promotion metadata checkout](#collectibles-promotion-metadata-checkout-structure) object     | The information about the checkout              |
+| collected?  | [collectibles promotion metadata collected](#collectibles-promotion-metadata-collected-structure) object   | The information about the collected reward      |
+| flavor?     | ?string                                                                                                    | The [flavor](#storefront-promotion-flavor-type) |
+
+###### Collectibles Promotion Metadata Storefront Structure
+
+| Field   | Type                                                                                                                     | Description                      |
+| ------- | ------------------------------------------------------------------------------------------------------------------------ | -------------------------------- |
+| nagbar? | [collectibles promotion metadata storefront nagbar](#collectibles-promotion-metadata-storefront-nagbar-structure) object | The information about the nagbar |
+
+###### Collectibles Promotion Metadata Storefront Nagbar Structure
+
+| Field           | Type                                                                                                                              | Description                                               |
+| --------------- | --------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| header_text?    | ?string                                                                                                                           | The header text                                           |
+| cta?            | ?[collectibles promotion metadata storefront nagbar CTA](#collectibles-promotion-metadata-storefront-nagbar-cta-structure) object | The information about the CTA                             |
+| help_center_id? | ?string                                                                                                                           | The ID of the help center article                         |
+| icon?           | ?string                                                                                                                           | The [icon of the nagbar](#storefront-promotion-icon-type) |
+
+###### Collectibles Promotion Metadata Storefront Nagbar CTA Structure
+
+| Field | Type   | Description         |
+| ----- | ------ | ------------------- |
+| text  | string | The text on the CTA |
+
+###### Collectibles Promotion Metadata Checkout Structure
+
+| Field         | Type                                                                                                           | Description               |
+| ------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| offer_notice? | [collectibles promotion metadata offer notice](#collectibles-promotion-metadata-offer-notice-structure) object | The checkout offer notice |
+
+###### Collectibles Promotion Metadata Offer Notice Structure
+
+| Field | Type     | Description                                                     |
+| ----- | -------- | --------------------------------------------------------------- |
+| icon? | ?string  | The [icon of the offer notice](#storefront-promotion-icon-type) |
+| text? | ?string  | The text on the offer notice                                    |
+
+###### Collectibles Promotion Metadata Collected Structure
+
+| Field           | Type    | Description        |
+| --------------- | ------- | ------------------ |
+| override_title? | ?string | The title override |
+
+###### Social Layer Storefront Promotion Metadata Structure
+
+| Field       | Type                                                                                       | Description                      |
+| ----------- | ------------------------------------------------------------------------------------------ | -------------------------------- |
+| pdp?        | [storefront promotion label section](#storefront-promotion-label-section-structure) object | The product display page section |
+| storefront? | [storefront promotion header](#storefront-promotion-header-structure) object               | The storefront promotion header  |
+| checkout?   | [storefront promotion label section](#storefront-promotion-label-section-structure) object | The checkout page section        |
+| vc_stream?  | [storefront promotion label section](#storefront-promotion-label-section-structure) object | The voice channel stream section |
+
+###### Storefront Promotion Reward Config Structure
+
+| Field    | Type                                                                                                          | Description         |
+| -------- | ------------------------------------------------------------------------------------------------------------- | ------------------- |
+| discount | ?[storefront promotion reward config discount](#storefront-promotion-reward-config-discount-structure) object | The discount reward |
+| action   | ?[storefront promotion reward config action](#storefront-promotion-reward-config-action-structure) object     | The action reward   |
+
+###### Storefront Promotion Reward Config Discount Structure
+
+| Field         | Type      | Description                                                  |
+| ------------- | --------- | ------------------------------------------------------------ |
+| id            | snowflake | The ID of the storefront discount                            |
+| type          | integer   | The [type of storefront discount](#storefront-discount-type) |
+| amount        | integer   | How much the discount is                                     |
+| fiat_enabled? | boolean   | Unknown                                                      |
+| orbs_enabled? | boolean   | Whether the discount applies to Orbs                         |
+
+###### Storefront Promotion Reward Config Action Structure
+
+| Field       | Type                                                                                                            | Description                                                                                              |
+| ----------- | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| action_type | integer                                                                                                         | The [type of storefront promotion reward config action](#storefront-promotion-reward-config-action-type) |
+| sku_ids?    | array[snowflake]                                                                                                | The IDs of the SKUs                                                                                      |
+| orbs_back?  | ?[storefront promotion orbs back reward config](#storefront-promotion-orbs-back-reward-config-structure) object | Orbs reward being given after SKU purchase                                                               |
+
+###### Storefront Promotion Orbs Back Reward Config Structure
+
+| Field  | Type                                                                                                              | Description |
+| ------ | ----------------------------------------------------------------------------------------------------------------- | ----------- |
+| tiers? | array[[storefront promotion orbs back reward tier](#storefront-promotion-orbs-back-reward-tier-structure) object] | The tiers   |
+
+###### Storefront Promotion Orbs Back Reward Tier Structure
+
+| Field          | Type     | Description                                      |
+| -------------- | -------- | ------------------------------------------------ |
+| orbs_quantity? | ?integer | Amount of Orbs that will be given after purchase |
+
+###### Storefront Discount Type
+
+| Value | Name    | Description               |
+| ----- | ------- | ------------------------- |
+| 1     | FLAT    | Flat discount price       |
+| 2     | PERCENT | Discount price in percent |
+
+###### Storefront Promotion Reward Config Action Type
+
+| Value | Name                   | Description                                    |
+| ----- | ---------------------- | ---------------------------------------------- |
+| 1     | COMMERCE_ORBS_BACK     | Orbs are given back in commercial purposes     |
+| 2     | NON_COMMERCE_ORBS_BACK | Orbs are given back in non-commercial purposes |
+| 3     | PROMO_CODE             | Promo code                                     |
+| 4     | INTERNAL_SKU           | Internal SKU                                   |
+| 5     | EXTERNAL_SKU           | External SKU                                   |
+
+###### Storefront Promotion Reward Config Type
+
+The values of this enum are currently unknown. Help us by figuring them out and [submitting a pull request](https://github.com/discord-userdoccers/discord-userdoccers/edit/master/pages/resources/store.mdx)!
+
+###### Partial Storefront Promotion Structure
+
+| Field               | Type                                                                                                             | Description                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| id                  | snowflake                                                                                                        | The ID of the storefront promotion                                                                       |
+| ends_at?            | ?ISO8601 timestamp                                                                                               | When the promotion ends at                                                                               |
+| priority            | integer                                                                                                          | Unknown                                                                                                  |
+| pdp?                | [storefront promotion label section](#storefront-promotion-label-section-structure) object                       | The product display page section                                                                         |
+| storefront?         | [storefront promotion header](#storefront-promotion-header-structure) object                                     | The storefront promotion header                                                                          |
+| checkout?           | [storefront promotion label section](#storefront-promotion-label-section-structure) object                       | The checkout page section                                                                                |
+| vc_stream?          | [storefront promotion label section](#storefront-promotion-label-section-structure) object                       | The voice channel stream section                                                                         |
+| flavor?             | ?string                                                                                                          | The [flavor](#storefront-promotion-flavor-type)                                                          |
+| reward_status?      | integer                                                                                                          | The [status of storefront reward eligibility](#storefront-reward-status)                                 |
+| reward_requirements | array[[storefront promotion reward requirement](#storefront-promotion-reward-requirement-structure) object]      | The requirements to earn the reward                                                                      |
+
+###### Storefront Promotion Header Structure
+
+| Field        | Type   | Description     |
+| ------------ | ------ | --------------- |
+| header_text? | string | The header text |
+
+###### Storefront Promotion Label Section Structure
+
+| Field    | Type   | Description                                            |
+| -------- | ------ | ------------------------------------------------------ |
+| label?   | string | The label of the section                               |
+| tooltip? | string | The tooltip on the section                             |
+| icon?    | string | The [icon of section](#storefront-promotion-icon-type) |
+
+###### Storefront Promotion Reward Requirement Structure
+
+| Field          | Type             | Description                                                                                              | Types           |
+| -------------- | ---------------- | -------------------------------------------------------------------------------------------------------- | --------------- |
+| type           | integer          | The [type of the storefront promotion reward requirement](#storefront-promotion-reward-requirement-type) | All             |
+| progress       | any              | Unknown                                                                                                  | All             |
+| plan_ids       | array[snowflake] | The IDs of the required subscriptions                                                                    | `SUBSCRIPTION`  |
+| application_id | snowflake        | The ID of the application                                                                                | `OWNS_MIN_SKUS` |
+| sku_ids        | array[snowflake] | The IDs of required SKUs                                                                                 | `OWNS_MIN_SKUS` |
+| min_count      | integer          | Required minimal amount of SKUs to own                                                                   | `OWNS_MIN_SKUS` |
+
+###### Storefront Promotion Reward Requirement Type
+
+| Value | Name          | Description                                                       |
+| ----- | ------------- | ----------------------------------------------------------------- |
+| 0     | SUBSCRIPTION  | Reward requires user to own certain subscriptions                 |
+| 1     | OWNS_MIN_SKUS | Reward requires user to own certain SKUs or certain amount of SKU |
+
+###### Storefront Promotion Icon Type
+
+| Value | Description |
+| ----- | ----------- |
+| ORBS  | Orbs        |
+| TAGS  | Tags        |
+| NITRO | Nitro       |
+
+###### Storefront Promotion Flavor Type
+
+| Value   | Description  |
+| ------- | ------------ |
+| default | Default      |
+| nitro   | Nitro flavor |
+
+###### Example Storefront Promotion
+
+```json
+{
+  "id": "1571918410747744346",
+  "application_id": "614380482620293151",
+  "display_name": "Nitro Discount",
+  "reward_type": 1,
+  "reward_status": 3,
+  "reward_config": {
+    "discount": {
+      "id": "1577734968459788408",
+      "type": 2,
+      "amount": 50,
+      "fiat_enabled": true
+    },
+    "action": null
+  },
+  "sku_ids": [
+    "1576790793447018567"
+  ],
+  "applies_to_all_skus": false,
+  "include_bundles": false,
+  "starts_at": "2026-12-02T17:41:36.863209+00:00",
+  "ends_at": "2026-12-16T19:00:00+00:00",
+  "redemption_ends_at": "2026-12-16T19:00:00+00:00",
+  "tenant_metadata": {
+    "social_layer": {
+      "pdp": {
+        "label": "Get 50% off with Nitro",
+        "tooltip": "Subscribe to Nitro and get 50% off the new Bloonscrapper tower",
+        "icon": "NITRO"
+      },
+      "storefront": {
+        "header_text": "**Nitro Exclusive: Get 50% off the new Bloonscrapper tower.** Ends Dec 16. [Terms Apply.](https://support.discord.com/hc/en-us/articles/40102783004311-Game-Shops-FAQ)"
+      },
+      "checkout": {
+        "label": "Get 50% off with Nitro",
+        "tooltip": "Subscribe to Nitro and get 50% off the new Bloonscrapper tower",
+        "icon": "NITRO"
+      },
+      "vc_stream": {
+        "label": "Get 50% off with Nitro",
+        "tooltip": "Subscribe to Nitro and get 50% off the new Bloonscrapper tower",
+        "icon": "NITRO"
+      }
+    },
+    "collectibles": null
+  },
+
+  "id": "1521153911619326114",
+  "application_id": "1288512934112264234",
+  "display_name": "Get Orbs back on Rust in-game item purchases",
+  "reward_type": 1,
+  "reward_config": {
+    "discount": null,
+    "action": {
+      "action_type": 1,
+      "orbs_back": {
+        "mode": "FLAT_TIERS",
+        "tiers": [
+          { "min_amount_cents": 0, "orbs_quantity": 300 },
+          { "min_amount_cents": 1000, "orbs_quantity": 600 },
+          { "min_amount_cents": 2000, "orbs_quantity": 900 },
+          { "min_amount_cents": 3000, "orbs_quantity": 1200 }
+        ]
+      }
+    }
+  },
+  "sku_ids": null,
+  "applies_to_all_skus": true,
+  "starts_at": "2026-07-02T18:00:00+00:00",
+  "ends_at": "2026-07-16T18:00:00+00:00",
+  "tenant_metadata": {
+    "social_layer": {
+      "pdp": {
+        "label": "Get {value} Orbs with purchase",
+        "tooltip": "Use Orbs to purchase items from the Discord Shop",
+        "icon": "ORBS"
+      },
+      "storefront": {
+        "header_text": "**Get Discord Orbs with all official Rust in-game purchases!** Ends July 16th"
+      },
+      "checkout": {
+        "label": "Get {value} Orbs with purchase",
+        "tooltip": "Use Orbs to purchase items from the Discord Shop",
+        "icon": "ORBS"
+      },
+      "vc_stream": {
+        "label": "Get Orbs on Rust in-game purchases",
+        "tooltip": "Use Orbs to purchase items from the Discord Shop",
+        "icon": "ORBS"
+      }
+    }
+  }
+}
+```
+
+###### Example Partial Storefront Promotion
+
+```json
+{
+  "id": "1571918410747744346",
+  "ends_at": "2026-12-16T19:00:00+00:00",
+  "priority": 95,
+  "pdp": {
+    "label": "Get 50% off with Nitro",
+    "tooltip": "Subscribe to Nitro and get 50% off the new Bloonscrapper tower",
+    "icon": "NITRO"
+  },
+  "storefront": {
+    "header_text": "**Nitro Exclusive: Get 50% off the new Bloonscrapper tower.** Ends Dec 16. [Terms Apply.](https://support.discord.com/hc/en-us/articles/40102783004311-Game-Shops-FAQ)"
+  },
+  "checkout": {
+    "label": "Get 50% off with Nitro",
+    "tooltip": "Subscribe to Nitro and get 50% off the new Bloonscrapper tower",
+    "icon": "NITRO"
+  },
+  "vc_stream": {
+    "label": "Get 50% off with Nitro",
+    "tooltip": "Subscribe to Nitro and get 50% off the new Bloonscrapper tower",
+    "icon": "NITRO"
+  },
+  "flavor": "nitro",
+  "reward_status": 3,
+  "reward_requirements": []
+}
+```
 
 ### Storefront Collection Object
 
@@ -812,16 +1345,26 @@ A collection of storefront products.
 
 ###### Storefront Collection Structure
 
-| Field           | Type              | Description                                   |
-| --------------- | ----------------- | --------------------------------------------- |
-| id              | snowflake         | The ID of the storefront collection           |
-| application_id  | snowflake         | The ID of the application                     |
-| name            | string            | The name of the storefront collection         |
-| description     | string            | The description of the storefront collection  |
-| product_ids     | array[snowflake]  | The IDs of the products in the collection     |
-| created_at      | ISO8601 timestamp | When the storefront collection was created    |
-| updated_at      | ISO8601 timestamp | When the storefront collection was updated    |
-| tenant_metadata | object            | Tenant metadata for the storefront collection |
+| Field                  | Type                                                                       | Description                                                 |
+| ---------------------- | -------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| id                     | snowflake                                                                  | The ID of the storefront collection                         |
+| application_id         | snowflake                                                                  | The ID of the application                                   |
+| name                   | string                                                                     | The name of the storefront collection                       |
+| description            | string                                                                     | The description of the storefront collection                |
+| product_ids            | array[snowflake]                                                           | The IDs of the products in the collection                   |
+| created_at             | ISO8601 timestamp                                                          | When the storefront collection was created                  |
+| updated_at             | ISO8601 timestamp                                                          | When the storefront collection was updated                  |
+| products? ^1^          | array[[storefront product](#storefront-product-object) object]             | The products in the collection                              |
+| tenant_metadata        | [collection tenant metadata](#collection-tenant-metadata-structure) object | Tenant metadata for the storefront collection               |
+| is_orbs_exclusive? ^2^ | boolean                                                                    | Whether the collection is exclusively purchasable with Orbs |
+
+^1^ Only included when fetched from the [Get Storefront Collections](#get-storefront-collections), [Get Storefront Collections For Application](#get-storefront-collections-for-application) endpoint with `include_products` set to `true` .
+
+^2^ Only included when fetched from the [Get Storefront Collections](#get-storefront-collections) endpoint.
+
+###### Collection Tenant Metadata Structure
+
+{/* TODO: This object is too complex to document. Needs more data */}
 
 ### Storefront Product Object
 
@@ -835,11 +1378,14 @@ An abstraction around SKUs for modern marketplace items on Discord.
 | application_id  | snowflake                                                            | The ID of the application                 |
 | sku_ids         | array[snowflake]                                                     | The ID of the plan SKUs                   |
 | name            | string                                                               | The name of the product                   |
+| summary?        | string                                                               | The summary of the product                |
 | options         | array[[product option](#product-option-structure) object]            | The plan options                          |
 | created_at      | ISO8601 timestamp                                                    | When the product was created              |
 | updated_at      | ISO8601 timestamp                                                    | When the product was updated              |
 | tenant_metadata | [product tenant metadata](#product-tenant-metadata-structure) object | Tenant metadata for the product           |
 | skus            | array[[product SKU](#product-sku-structure) object]                  | The plan SKUs associated with the product |
+
+^1^ Only included when fetched from the [Get Storefront Collections](#get-storefront-collections) endpoint.
 
 ###### Product Option Structure
 
@@ -850,9 +1396,20 @@ An abstraction around SKUs for modern marketplace items on Discord.
 
 ###### Product Tenant Metadata Structure
 
-| Field               | Type                                                                                         | Description             |
-| ------------------- | -------------------------------------------------------------------------------------------- | ----------------------- |
-| guild_monetization? | [guild monetization product metadata](#guild-monetization-product-metadata-structure) object | Guild monetization data |
+| Field               | Type                                                                                         | Description               |
+| ------------------- | -------------------------------------------------------------------------------------------- | ------------------------- |
+| collectibles?       | [collectibles product metadata](#collectibles-product-metadata-structure) object             | Collectibles product data |
+| guild_monetization? | [guild monetization product metadata](#guild-monetization-product-metadata-structure) object | Guild monetization data   |
+
+###### Collectibles Product Metadata Structure
+
+| Field                                 | Type                                                                            | Description                                          |
+| ------------------------------------- | ------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| primary_collection_id                 | snowflake                                                                       | The ID of the primary collection                     |
+| badge_override?                       | string                                                                          | The badge override text                              |
+| primary_collection_styles             | [collectible style](/resources/collectibles#collectible-style-structure) object | The style of the primary collection                  |
+| primary_collection_pdp_bg_url?        | ?string                                                                         | The URL of the product display page background image |
+| primary_collection_will_unpublish_at? | ISO8601 timestamp                                                               | When the primary collection will unpublish           |
 
 ###### Guild Monetization Product Metadata Structure
 
@@ -880,20 +1437,29 @@ An abstraction around SKUs for modern marketplace items on Discord.
 
 ###### Product SKU Structure
 
-| Field              | Type                                                                         | Description                                              |
-| ------------------ | ---------------------------------------------------------------------------- | -------------------------------------------------------- |
-| id                 | snowflake                                                                    | The ID of the SKU                                        |
-| type               | integer                                                                      | The [type of SKU](#sku-type)                             |
-| product_line       | integer                                                                      | The [product line](#sku-product-line) the SKU belongs to |
-| application_id     | snowflake                                                                    | The ID of the application the SKU belongs to             |
-| name               | string                                                                       | The name of the SKU                                      |
-| thumbnail_asset_id | ?snowflake                                                                   | The ID of the store asset for the SKU's thumbnail        |
-| slug               | string                                                                       | The URL slug of the SKU                                  |
-| premium            | boolean                                                                      | Whether the SKU is a premium user perk                   |
-| selected_options   | array[[product SKU option](#product-sku-option-structure) object]            | The selected options                                     |
-| product_id         | snowflake                                                                    | The ID of the storefront product the SKU is for          |
-| position           | integer                                                                      | The position of the SKU                                  |
-| tenant_metadata    | [product SKU tenant metadata](#product-sku-tenant-metadata-structure) object | Tenant metadata for the SKU                              |
+| Field                | Type                                                                         | Description                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| id                   | snowflake                                                                    | The ID of the SKU                                                                            |
+| type                 | integer                                                                      | The [type of SKU](#sku-type)                                                                 |
+| flags                | integer                                                                      | The [SKU flags](#sku-flags)                                                                  |
+| product_line         | integer                                                                      | The [product line](#sku-product-line) the SKU belongs to                                     |
+| application_id       | snowflake                                                                    | The ID of the application the SKU belongs to                                                 |
+| name                 | string                                                                       | The name of the SKU                                                                          |
+| description?         | string                                                                       | The description of the product                                                               |
+| slug                 | string                                                                       | The URL slug of the SKU                                                                      |
+| thumbnail_asset_id   | ?snowflake                                                                   | The ID of the store asset for the SKU's thumbnail                                            |
+| premium              | boolean                                                                      | Whether the SKU is a premium user perk                                                       |
+| exclusive?           | boolean                                                                      | Whether the SKU is exclusively available on Discord                                          |
+| selected_options     | array[[product SKU option](#product-sku-option-structure) object]            | The selected options                                                                         |
+| product_id           | snowflake                                                                    | The ID of the storefront product the SKU is for                                              |
+| position             | integer                                                                      | The position of the SKU                                                                      |
+| preview_asset_paths? | ?[SKU preview assets](#sku-preview-assets-structure) object                  | The SKU preview assets                                                                       |
+| tenant_metadata      | [product SKU tenant metadata](#product-sku-tenant-metadata-structure) object | Tenant metadata for the SKU                                                                  |
+| prices?              | map[integer, [subscription prices](#subscription-prices-structure) object]   | The prices for the plan per [purchase type](#subscription-plan-purchase-type)                |
+| google_sku_ids? ^1^  | map[integer, string]                                                         | The Google SKU IDs for the collectible per [purchase type](#subscription-plan-purchase-type) |
+| bundled_skus?        | array[[product SKU](#product-sku-structure) object]                          | The SKUs that are included when purchasing this SKU                                          |
+
+^1^ Only included when fetched from the [List Storefront Products By SKU ID](#list-storefront-products-by-sku-id) endpoint with `with_bundled_skus` set to `true`.
 
 ###### Product SKU Option Structure
 
@@ -902,14 +1468,27 @@ An abstraction around SKUs for modern marketplace items on Discord.
 | option_name  | string | The name of the option  |
 | option_value | string | The value of the option |
 
+
 ###### Product SKU Tenant Metadata Structure
 
-| Field          | Type                                                                          | Description                                                                              |
-| -------------- | ----------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| boost_price    | integer                                                                       | The number of boosts the powerup costs                                                   |
-| purchase_limit | integer                                                                       | The maximum number of entitlements a guild can have for the powerup                      |
-| category_type  | string                                                                        | The [type of guild powerup](#guild-powerup-category-type) (currently only `game_server`) |
-| plan_features  | array[[product SKU plan feature](#product-sku-plan-feature-structure) object] | The SKU plan features                                                                    |
+| Field           | Type                                                                                     | Description                                                                              |
+| --------------- | ---------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| collectibles?   | [collectibles product SKU metadata](#collectibles-product-sku-metadata-structure) object | Collectibles product SKU data                                                            |
+| boost_price?    | integer                                                                                  | The number of boosts the powerup costs                                                   |
+| purchase_limit? | integer                                                                                  | The maximum number of entitlements a guild can have for the powerup                      |
+| category_type?  | string                                                                                   | The [type of guild powerup](#guild-powerup-category-type) (currently only `game_server`) |
+| plan_features?  | array[[product SKU plan feature](#product-sku-plan-feature-structure) object]            | The SKU plan features                                                                    |
+
+###### Collectibles Product SKU Metadata Structure
+
+| Field                         | Type                                                                       | Description                                                                 |
+| ----------------------------- | -------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| type                          | integer                                                                    | The [type of collectible](/resources/collectibles#collectible-product-type) |
+| premium_type                  | integer                                                                    | Unknown                                                                     |
+| option_selector_display_value | ?string                                                                    | Unknown                                                                     |
+| source_type                   | integer                                                                    | Unknown                                                                     |
+| is_first_party                | boolean                                                                    | Unknown                                                                     |
+| item?                         | [collectible item](/resources/collectibles#collectible-item-object) object | Unknown                                                                     |
 
 ###### Product SKU Plan Feature Structure
 
@@ -1001,19 +1580,21 @@ An abstraction around SKUs for modern marketplace items on Discord.
 
 ###### Storefront Prices Structure
 
-| Field                 | Type                                                                                                       | Description                                                                                                                       |
-| --------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| sku_price_map         | map[snowflake, [storefront SKU pricing](#storefront-sku-pricing-structure) object]                         | A mapping of SKU IDs to their pricing                                                                                             |
-| pricing_result_id_map | map[snowflake, map[integer, [storefront pricing result](#storefront-pricing-result-structure) object]]     | A mapping of pricing result IDs to mapping of [storefront purchase type](#storefront-purchase-type) to storefront pricing results |
-| reward_result_id_map  | map[snowflake, map[integer, [storefront promotion reward](#storefront-promotion-reward-structure) object]] | A mapping of reward result IDs to mapping of [storefront purchase type](#storefront-purchase-type) to discounts                   |
+| Field                 | Type                                                                                                    | Description                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| sku_price_map         | map[snowflake, [storefront SKU pricing](#storefront-sku-pricing-structure) object]                      | A mapping of SKU IDs to their pricing                                                                                             |
+| pricing_result_id_map | map[snowflake, map[integer, [storefront pricing result](#storefront-pricing-result-structure) object]]  | A mapping of pricing result IDs to mapping of [storefront purchase type](#storefront-purchase-type) to storefront pricing results |
+| reward_result_id_map  | map[string, map[integer, [storefront promotion reward](#storefront-promotion-reward-structure) object]] | A mapping of reward result IDs to mapping of [storefront purchase type](#storefront-purchase-type) to discounts                   |
+| offer_result_id_map   | map[string, [storefront offer](#storefront-offer-structure) object]                                     | A mapping of storefront offer IDs to mapping to offers                                                                            |
 
 ###### Storefront SKU Pricing Structure
 
 | Field                    | Type             | Description                   |
 | ------------------------ | ---------------- | ----------------------------- |
 | pricing_result_id        | snowflake        | The ID of the pricing result  |
-| storefront_promotion_ids | array[snowflake] | The ID of the promotions      |
-| reward_result_ids        | array[snowflake] | The IDs of the reward results |
+| storefront_promotion_ids | array[snowflake] | The IDs of the promotions     |
+| reward_result_ids        | array[string]    | The IDs of the reward results |
+| offer_result_ids         | array[string]    | The IDs of the offer results  |
 
 ###### Storefront Pricing Result Structure
 
@@ -1027,7 +1608,17 @@ An abstraction around SKUs for modern marketplace items on Discord.
 | Field  | Type    | Description                                                           |
 | ------ | ------- | --------------------------------------------------------------------- |
 | type   | integer | The [type of the promotion reward](#storefront-promotion-reward-type) |
-| amount | integer | How much the discount is                                              |
+| amount | integer | How much the reward is                                                |
+
+###### Storefront Offer Structure
+
+| Field            | Type           | Description                                                |
+| ---------------- | -------------- | ---------------------------------------------------------- |
+| type             | integer        | The [type of the storefront offer](#storefront-offer-type) |
+| promotion_id     | snowflake      | The ID of the storefront promotion                         |
+| reward_status    | integer        | The [status of reward](#storefront-reward-status)          |
+| purchase_types   | array[integer] | The [purchase types](#storefront-purchase-type)            |
+| reward_result_id | ?string        | The ID of the reward result                                |
 
 ###### Storefront Purchase Type
 
@@ -1057,9 +1648,112 @@ An abstraction around SKUs for modern marketplace items on Discord.
 
 ###### Storefront Promotion Reward Type
 
-| Value | Name     | Description |
-| ----- | -------- | ----------- |
-| 1     | DISCOUNT | Discount    |
+| Value | Name        | Description |
+| ----- | ----------- | ----------- |
+| 1     | DISCOUNT    | Discount    |
+| 2     | FIXED_PRICE | Fixed price |
+| 3     | ACTION      | Action      |
+| 4     | BENEFIT     | Benefit     |
+
+###### Storefront Reward Status
+
+| Value | Name         | Description                     |
+| ----- | ------------ | ------------------------------- |
+| 1     | EARNED       | Reward is earned                |
+| 2     | IN_PROGRESS  | Reward is in progress           |
+| 3     | NOT_ELIGIBLE | User is not eligible for reward |
+| 4     | CONSUMED     | Reward is consumed              |
+
+###### Storefront Offer Type
+
+| Value | Name           | Description    |
+| ----- | -------------- | -------------- |
+| 1     | ORB_REDEMPTION | Orb redemption |
+| 2     | ORBS_BACK      | Orbs back      |
+| 3     | DISCOUNT       | Discount       |
+
+###### Example Storefront Prices
+
+```json
+{
+  "sku_price_map": {
+    "1576790793447018567": {
+      "pricing_result_id": "8559248371071080591",
+      "storefront_promotion_ids": [],
+      "reward_result_ids": [],
+      "offer_result_ids": [
+        "1571918410747744346_discount_0"
+      ]
+    }
+  },
+  "pricing_result_id_map": {
+    "8559248371071080591": {
+      "0": {
+        "user_price": [
+          {
+            "amount": 799,
+            "currency": "usd",
+            "exponent": 2
+          },
+          {
+            "amount": 1900,
+            "currency": "discord_orb",
+            "exponent": 0
+          }
+        ],
+        "prices": {
+          "0": {
+            "0": [
+              {
+                "amount": 799,
+                "currency": "usd",
+                "exponent": 2
+              },
+              {
+                "amount": 1900,
+                "currency": "discord_orb",
+                "exponent": 0
+              }
+            ]
+          }
+        }
+      },
+      "1": {
+        "user_price": [
+          {
+            "amount": 799,
+            "currency": "usd",
+            "exponent": 2
+          }
+        ],
+        "prices": {
+          "6": {
+            "0": [
+              {
+                "amount": 799,
+                "currency": "usd",
+                "exponent": 2
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "reward_result_id_map": {},
+  "offer_result_id_map": {
+    "1571918410747744346_discount_0": {
+      "type": 3,
+      "promotion_id": "1571918410747744346",
+      "reward_status": 3,
+      "purchase_types": [
+        0
+      ],
+      "reward_result_id": null
+    }
+  }
+}
+```
 
 ## Endpoints
 
@@ -1679,6 +2373,67 @@ Returns information about store listing, relevant SKUs, and subscription plans.
 | store_listings      | array[[store listing](#store-listing-object) object]         | The store listings     |
 | subscription_plans? | array[[subscription plan](#subscription-plan-object) object] | The subscription plans |
 
+<RouteHeader method="GET" url="/storefront/collections">
+  Get Storefront Collections
+</RouteHeader>
+
+Returns associated [storefront collection](#storefront-collection-object) objects for the given collection IDs.
+
+###### Query String Params
+
+| Field                                | Type             | Description                                                                        |
+| ------------------------------------ | ---------------- | ---------------------------------------------------------------------------------- |
+| collection_ids                       | array[snowflake] | The IDs of the collections to get (1-25)                                           |
+| locale?                              | string           | The [language](/reference#locales) to return products in                           |
+| with_bundled_skus?                   | boolean          | Whether to include bundled SKUs within SKU objects in the response (default false) |
+| include_pricing?                     | boolean          | Whether to include SKU pricing within SKU objects in the response (default false)  |
+| include_google_sku_ids?              | boolean          | Whether to include Google Play SKU ID mappings (default false)                     |
+| include_unpublished_products? ^1^    | boolean          | Whether to include unpublished products (default false)                            |
+| include_unpublished_collections? ^1^ | boolean          | Whether to return collection even if unpublished (default false)                   |
+| ignore_cache? ^1^                    | boolean          | Whether to ignore cache (default false)                                            |
+
+^1^ Only usable by Discord employees.
+
+###### Response Body
+
+| Field       | Type                                                                 | Description     |
+| ----------- | -------------------------------------------------------------------- | --------------- |
+| collections | array[[storefront collection](#storefront-collection-object) object] | The collections |
+
+<RouteHeader method="GET" url="/storefront/collections/applications">
+  Get Storefront Collections For Application
+</RouteHeader>
+
+Returns associated [storefront collection](#storefront-collection-object) objects for the given application ID.
+
+###### Query String Params
+
+| Field                                | Type           | Description                                                                        |
+| ------------------------------------ | -------------- | ---------------------------------------------------------------------------------- |
+| application_id                       | snowflake      | The IDs of the collections to get (1-25)                                           |
+| use_shop_ordering?                   | boolean        | Unknown (default false)                                                            |
+| anchor_collection_id?                | snowflake      | Unknown                                                                            |
+| limit?                               | integer        | Unknown (1-100, default unknown)                                                   |
+| include_products?                    | boolean        | Whether to include products in the response (default false)                        |
+| include_pricing?                     | boolean        | Whether to include SKU pricing within SKU objects in the response (default false)  |
+| sku_types?                           | array[integer] | The [types of SKUs](#sku-type) to return                                           |
+| include_google_sku_ids?              | boolean        | Whether to include Google Play SKU ID mappings (default false)                     |
+| locale?                              | string         | The [language](/reference#locales) to return products in                           |
+| include_unpublished_products? ^1^    | boolean        | Whether to include unpublished products (default false)                            |
+| include_unpublished_collections? ^1^ | boolean        | Whether to return collection even if unpublished (default false)                   |
+| ignore_cache? ^1^                    | boolean        | Whether to ignore cache (default false)                                            |
+
+^1^ Only usable by Discord employees.
+
+###### Response Body
+
+| Field       | Type                                                                 | Description                    |
+| ----------- | -------------------------------------------------------------------- | ------------------------------ |
+| collections | array[[storefront collection](#storefront-collection-object) object] | The collections                |
+| total? ^1^  | integer                                                              | Number of collections returned |
+
+^1^ Only included when `use_shop_ordering` is `true`.
+
 <RouteHeader method="GET" url="/storefront/collections/{collection.id}">
   Get Storefront Collection
 </RouteHeader>
@@ -1709,12 +2464,6 @@ Returns information about collection for the given collection ID.
 
 Returns a [storefront product](#storefront-product-object) object for the given product ID.
 
-<RouteHeader method="GET" url="/storefront/products/sku/{sku.id}">
-  Get Storefront Product By SKU ID
-</RouteHeader>
-
-Returns an associated [storefront product](#storefront-product-object) object for the given SKU ID.
-
 <RouteHeader method="GET" url="/storefront/products/skus">
   List Storefront Products By SKU ID
 </RouteHeader>
@@ -1723,15 +2472,27 @@ Returns associated [storefront product](#storefront-product-object) objects for 
 
 ###### Query String Params
 
-| Field   | Type             | Description                                 |
-| ------- | ---------------- | ------------------------------------------- |
-| sku_ids | array[snowflake] | The SKU IDs to get the products for (1-100) |
+| Field                   | Type             | Description                                                                        |
+| ----------------------- | ---------------- | ---------------------------------------------------------------------------------- |
+| sku_ids                 | array[snowflake] | The SKU IDs to get the products for (1-100)                                        |
+| locale?                 | string           | The [language](/reference#locales) to return products in                           |
+| with_bundled_skus?      | boolean          | Whether to include bundled SKUs within SKU objects in the response (default false) |
+| include_google_sku_ids? | boolean          | Whether to include Google Play SKU ID mappings (default false)                     |
+| ignore_cache? ^1^       | boolean          | Whether to ignore cache (default false)                                            |
+
+^1^ Only usable by Discord employees.
 
 ###### Response Body
 
 | Field    | Type                                                           | Description  |
 | -------- | -------------------------------------------------------------- | ------------ |
 | products | array[[storefront product](#storefront-product-object) object] | The products |
+
+<RouteHeader method="GET" url="/storefront/products/sku/{sku.id}">
+  Get Storefront Product By SKU ID
+</RouteHeader>
+
+Returns an associated [storefront product](#storefront-product-object) object for the given SKU ID.
 
 <RouteHeader method="GET" url="/storefront/skus/prices">
   List Storefront SKU Prices
@@ -1751,11 +2512,152 @@ Returns prices for the given storefront SKUs.
 | ---------- | ------------------------------------------------------------------------------------ | ------------------------------------ |
 | sku_prices | map[snowflake, partial [subscription prices](#subscription-prices-structure) object] | A mapping of SKU IDs to their prices |
 
+<RouteHeader method="GET" url="/storefront/pricing">
+  Get Storefront Pricing
+</RouteHeader>
+
+Returns a [storefront prices](#storefront-prices-object) object.
+
+###### Query String Params
+
+| Field                  | Type             | Description                                                                             |
+| ---------------------- | ---------------- | --------------------------------------------------------------------------------------- |
+| application_id? ^1^    | snowflake        | The ID of the application                                                               |
+| sku_ids? ^1^           | array[snowflake] | The IDs of the SKUs (max 50)                                                            |
+| country_code?          | string           | The [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) country code |
+| promotion_id_override? | snowflake        | The ID of the promotion to override                                                     |
+
+^1^ Only one of `application_id` or `sku_ids` must be provided.
+
+<RouteHeader method="GET" url="/storefront/promotions">
+  Get Storefront Promotions
+</RouteHeader>
+
+Returns promotions for the given application IDs.
+
+###### Query String Params
+
+| Field                  | Type      | Description                         |
+| ---------------------- | --------- | ----------------------------------- |
+| application_ids        | snowflake | The ID of the applications (1-10)   |
+| promotion_id_override? | snowflake | The ID of the promotion to override |
+
+###### Response Body
+
+| Field      | Type                                                               | Description    |
+| ---------- | ------------------------------------------------------------------ | -------------- |
+| promotions | array[[storefront promotion](#storefront-promotion-object) object] | The promotions |
+
+<RouteHeader method="POST" url="/storefront/promotions/{promotion.id}/claim">
+  Claim Storefront Promotion
+</RouteHeader>
+
+Claims a storefront promotion. Returs
+
+###### Query String Params
+
+| Field                  | Type      | Description                         |
+| ---------------------- | --------- | ----------------------------------- |
+| application_ids        | snowflake | The ID of the applications (1-10)   |
+| promotion_id_override? | snowflake | The ID of the promotion to override |
+
+###### Response Body
+
+| Field      | Type                                                               | Description    |
+| ---------- | ------------------------------------------------------------------ | -------------- |
+| promotions | array[[storefront promotion](#storefront-promotion-object) object] | The promotions |
+
+<RouteHeader method="POST" url="/applications/{application.id}/storefront/product">
+  Create Storefront Product
+</RouteHeader>
+
+Creates a storefront product. Requires an application with access to storefront. User must be the owner of the application or developer of the owning team.
+
+###### JSON Params
+
+| Field       | Type                                            | Description                              |
+| ----------- | ----------------------------------------------- | ---------------------------------------- |
+| name        | [localized string](/reference#localized-string) | The name of the SKU (1-256 characters)   |
+| sku_type    | integer                                         | The [type of SKU](#sku-type)             |
+| group_type? | integer                                         | The [type of SKU group](#sku-group-type) |
+
+###### Response Body
+
+| Field          | Type                                                 | Description                |
+| -------------- | ---------------------------------------------------- | -------------------------- |
+| skus           | array[[SKU](#sku-object) object]                     | The created SKUs           |
+| store_listings | array[[store listing](#store-listing-object) object] | The created store listings |
+
+###### SKU Group Type
+
+| Value | Name  | Description        |
+| ----- | ----- | ------------------ |
+| 1     | GUILD | SKU is for a guild |
+| 2     | USER  | SKU is for a user  |
+
+<RouteHeader method="PATCH" url="/applications/{application.id}/storefront/product/{sku.id}">
+  Modify Storefront Product
+</RouteHeader>
+
+Modifies the storefront product. User must be the owner of the application or developer of the owning team.
+
+###### JSON Params
+
+| Field           | Type                                                    | Description                                          |
+| --------------- | ------------------------------------------------------- | ---------------------------------------------------- |
+| application_id? | snowflake                                               | The ID of the application                            |
+| name?           | [localized string](/reference#localized-string)         | The name of the SKU (1-256 characters)               |
+| description?    | [localized string](/reference#localized-string)         | The description of the SKU (1-1500 characters)       |
+| price_tier?     | integer                                                 | The [base price](#list-store-price-tiers) of the SKU |
+| store_benefits? | array[[store benefit](#store-benefit-structure) object] | The store benefits                                   |
+
+###### Store Benefit Structure
+
+| Field       | Type                                                        | Description                                       |
+| ----------- | ----------------------------------------------------------- | ------------------------------------------------- |
+| name        | string                                                      | The name of the benefit (1-80 characters)         |
+| description | string                                                      | The description of the benefit (1-160 characters) |
+| icon        | ?[store listing icon](#store-listing-icon-structure) object | The icon for the benefit (max 6)                  |
+
+###### Response Body
+
+| Field              | Type                                                         | Description                     |
+| ------------------ | ------------------------------------------------------------ | ------------------------------- |
+| skus               | array[[SKU](#sku-object) object]                             | The modified SKUs               |
+| store_listings     | array[[store listing](#store-listing-object) object]         | The modified store listings     |
+| subscription_plans | array[[subscription plan](#subscription-plan-object) object] | The modified subscription plans |
+
+<RouteHeader method="DELETE" url="/applications/{application.id}/storefront/product/{sku.id}">
+  Delete Storefront Product
+</RouteHeader>
+
+Deletes the storefront product. Returns a 204 empty response on success. User must be the owner of the application or developer of the owning team.
+
 <RouteHeader method="GET" url="/partner-sdk/guilds/{guild.id}/application-storefront">
-  Get Guild Application Storefront
+  Get Guild Primary Application Storefront
 </RouteHeader>
 
 Returns a [storefront](#storefront-object) object for the application linked to the given guild ID.
+
+###### Query String Params
+
+| Field                  | Type      | Description                                  |
+| ---------------------- | --------- | -------------------------------------------- |
+| test_mode?             | boolean   | Whether test mode is enabled (default false) |
+| promotion_id_override? | snowflake | The ID of the promotion to override          |
+
+<RouteHeader method="GET" url="/partner-sdk/application/{application.id}/application-storefront">
+  Get Public Primary Application Storefront
+</RouteHeader>
+
+Returns a [storefront](#storefront-object) object for the given application ID.
+
+###### Query String Params
+
+| Field                  | Type      | Description                                  |
+| ---------------------- | --------- | -------------------------------------------- |
+| test_mode?             | boolean   | Whether test mode is enabled (default false) |
+| promotion_id_override? | snowflake | The ID of the promotion to override          |
 
 <RouteHeader method="GET" url="/partner-sdk/application/{application.id}/skus">
   List Social Layer SKUs
@@ -1777,10 +2679,10 @@ Creates a new SKU for in-game item. Returns the created [SKU](#sku-object) objec
 | price_tier | integer | The [base price](#list-store-price-tiers) of the SKU |
 
 <RouteHeader method="GET" url="/partner-sdk/applications/{application.id}/storefront">
-  Get Application Storefront
+  Get Primary Application Storefront
 </RouteHeader>
 
-Returns a [storefront](#storefront-object) object for the given application ID.
+Returns a primary [storefront](#storefront-object) object for the given application ID. User must be the owner of the application or developer of the owning team.
 
 <RouteHeader method="PUT" url="/partner-sdk/applications/{application.id}/storefront">
   Modify Application Storefront
@@ -1802,6 +2704,35 @@ Modifies the application's storefront. Returns the modified [storefront](#storef
 </RouteHeader>
 
 Deletes the application's storefront. Returns a 204 empty response on success. User must be the owner of the application or developer of the owning team.
+
+<RouteHeader method="GET" url="/partner-sdk/applications/{application.id}/storefronts/preview">
+  Get Application Storefronts
+</RouteHeader>
+
+Returns a list of [storefront summary](#storefront-summary-structure) objects for the given application ID. Requires a partner application with access to the social layer SDK and monetization. User must be the owner of the application or member of the owning team.
+
+###### Storefront Summary Structure
+
+| Field                      | Type               | Description                                    |
+| -------------------------- | ------------------ | ---------------------------------------------- |
+| id                         | snowflake          | The ID of the storefront                       |
+| published_at               | ?ISO8601 timestamp | When the storefront was published at           |
+| title                      | string             | The title of the storefront                    |
+| logo_asset_id?             | snowflake          | The ID of the logo store asset                 |
+| light_theme_logo_asset_id? | snowflake          | The ID of the logo store asset for light theme |
+
+<RouteHeader method="GET" url="/partner-sdk/applications/{application.id}/storefront/{storefront.id}/preview">
+  Get Application Storefront Preview
+</RouteHeader>
+
+Returns a [storefront](#storefront-object) object for the given application and storefront ID.
+
+###### Query String Params
+
+| Field                  | Type      | Description                                  |
+| ---------------------- | --------- | -------------------------------------------- |
+| test_mode?             | boolean   | Whether test mode is enabled (default false) |
+| promotion_id_override? | snowflake | The ID of the promotion to override          |
 
 <RouteHeader method="GET" url="/partner-sdk/guilds/{guild.id}/application-storefront/skus/{sku.id}" deprecated>
   Get Guild Application SKU Storefront
@@ -1837,22 +2768,24 @@ This endpoint is deprecated. It is replaced by [Get Application SKU Storefront](
 
 Returns the storefront associated with the given SKU ID.
 
-###### Query String Parameters
+###### Query String Params
 
-| Field                | Type    | Description                                                                             |
-| -------------------- | ------- | --------------------------------------------------------------------------------------- |
-| with_google_sku_ids? | boolean | Whether to include Google Play SKU ID mappings (default false)                          |
-| country_code?        | string  | The [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) country code |
-| payment_gateway?     | integer | The [payment gateway](/resources/billing#payment-gateway) (only `APPLE` is allowed)     |
+| Field                  | Type      | Description                                                                             |
+| ---------------------- | --------- | --------------------------------------------------------------------------------------- |
+| with_google_sku_ids?   | boolean   | Whether to include Google Play SKU ID mappings (default false)                          |
+| country_code?          | string    | The [ISO 3166-1 alpha-2](https://en.wikipedia.org/wiki/ISO_3166-1_alpha-2) country code |
+| payment_gateway?       | integer   | The [payment gateway](/resources/billing#payment-gateway) (only `APPLE` is allowed)     |
+| promotion_id_override? | snowflake | The ID of the promotion to override                                                     |
 
 ###### Response Body
 
-| Field               | Type                                                         | Description             |
-| ------------------- | ------------------------------------------------------------ | ----------------------- |
-| store_listing       | [store listing](#store-listing-object) object                | The store listing       |
-| assets              | array[[store asset](#store-asset-object) object]             | The store assets        |
-| storefront_metadata | [storefront metadata](#storefront-metadata-structure) object | The storefront metadata |
-| storefront_pricing  | [storefront prices](#storefront-prices-object) object        | The storefront prices   |
+| Field               | Type                                                                                | Description                                            |
+| ------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------ |
+| store_listing       | [store listing](#store-listing-object) object                                       | The store listing                                      |
+| assets              | array[[store asset](#store-asset-object) object]                                    | The store assets                                       |
+| storefront_metadata | [storefront metadata](#storefront-metadata-structure) object                        | The storefront metadata                                |
+| storefront_pricing  | [storefront prices](#storefront-prices-object) object                               | The storefront prices                                  |
+| promotions?         | map[snowflake, partial [storefront promotion](#storefront-promotion-object) object] | A mapping of storefront promotion IDs to the promotion |
 
 <RouteHeader method="GET" url="/partner-sdk/guilds/{guild.id}/application-storefront/announcement">
   Get Guild Application Storefront Announcement
@@ -1862,23 +2795,36 @@ Returns the most recent announcement on the storefront for the application linke
 
 ###### Response Body
 
-| Field                     | Type      | Description                                |
-| ------------------------- | --------- | ------------------------------------------ |
-| id                        | snowflake | The ID of the announcement                 |
-| application_id            | snowflake | The ID of the application                  |
-| application_name          | string    | The name of the application                |
-| asset_id                  | snowflake | The ID of the announcement store asset     |
-| background_image_asset_id | snowflake | The ID of the background image store asset |
+| Field                     | Type       | Description                                                          | Types                          |
+| ------------------------- | ---------- | -------------------------------------------------------------------- | ------------------------------ |
+| type                      | string     | The [type of storefront announcement](#storefront-announcement-type) | All                            |
+| id                        | snowflake  | The ID of the announcement                                           | All                            |
+| application_id            | snowflake  | The ID of the application                                            | All                            |
+| application_name          | string     | The name of the application                                          | All                            |
+| asset_id                  | snowflake  | The ID of the announcement store asset                               | `guild-application-storefront` |
+| background_image_asset_id | ?snowflake | The ID of the background image store asset                           | `guild-application-storefront` |
+| asset_fully_qualified_url | string     | The URL to fully qualified asset                                     | `guild-discord-storefront`     |
+| popover_title             | string     | The title of the popover                                             | `guild-discord-storefront`     |
+| popover_body              | string     | The body of the popover                                              | `guild-discord-storefront`     |
+| popover_cta               | string     | The CTA of the popover                                               | `guild-discord-storefront`     |
+
+###### Storefront Announcement Type
+
+| Value                        | Description |
+| ---------------------------- | ----------- |
+| guild-application-storefront | Unknown     |
+| guild-discord-storefront     | Unknown     |
 
 ###### Example Response
 
 ```json
 {
-  "id": "1461677124166483968",
-  "application_id": "1346069614634864772",
-  "application_name": "Marvel Rivals",
-  "asset_id": "1461676869303664640",
-  "background_image_asset_id": "1461676874102214730"
+  "type": "guild-application-announcement",
+  "id": "1577503141925232821",
+  "application_id": "614380482620293151",
+  "application_name": "Bloons TD 6",
+  "asset_id": "1577088561952460954",
+  "background_image_asset_id": "1577088450207678535"
 }
 ```
 
@@ -1924,30 +2870,52 @@ Returns the promotion currently running for Social Layer integrated storefronts.
 
 ###### Response Body
 
-| Field                  | Type                                                            | Description                               |
-| ---------------------- | --------------------------------------------------------------- | ----------------------------------------- |
-| promotional_sku_ids    | array[snowflake]                                                | The IDs of the promotional store listings |
-| promotion_end_datetime | ?ISO8601 timestamp                                              | When the promotion ends                   |
-| storefronts            | array[[storefront config](#storefront-config-structure) object] | The storefronts                           |
+| Field                      | Type                                                                                                          | Description                                             |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| promotional_sku_ids        | array[snowflake]                                                                                              | The IDs of the promotional store listings               |
+| promotion_end_datetime     | ?ISO8601 timestamp                                                                                            | When the promotion ends                                 |
+| storefronts                | array[[storefront config](#storefront-config-structure) object]                                               | The storefronts                                         |
+| announcement_modal_config? | ?[storefront launch announcement modal config](#storefront-launch-announcement-modal-config-structure) object | The config for the storefront launch announcement modal |
+| game_shop_template?        | ?[storefront game shop template](#storefront-game-shop-template-structure) object                             |
 
 ###### Storefront Config Structure
 
-| Field                                | Type          | Description                                                                                                          |
-| ------------------------------------ | ------------- | -------------------------------------------------------------------------------------------------------------------- |
-| guild_id                             | snowflake     | The ID of the guild                                                                                                  |
-| application_id                       | snowflake     | The ID of the application                                                                                            |
-| game_id                              | snowflake     | The ID of the game                                                                                                   |
-| collectibles_shop_navigation_enabled | boolean       | Whether navigation is enabled in the game collectible shop                                                           |
-| excluded_platforms                   | array[string] | The [platforms](#storefront-platform-type) that the game does not support account linking for accepting purchases on |
-| disable_mobile_account_linking       | boolean       | Whether account linking is disabled on mobile                                                                        |
+| Field                                | Type               | Description                                                                                                          |
+| ------------------------------------ | ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| guild_id                             | snowflake          | The ID of the guild                                                                                                  |
+| application_id                       | snowflake          | The ID of the application                                                                                            |
+| game_id                              | snowflake          | The ID of the game                                                                                                   |
+| collectibles_shop_navigation_enabled | boolean            | Whether navigation is enabled in the game collectible shop                                                           |
+| excluded_platforms                   | array[string]      | The [platforms](#storefront-platform-type) that the game does not support account linking for accepting purchases on |
+| disable_mobile_account_linking       | boolean            | Whether account linking is disabled on mobile                                                                        |
+| promotion_end_datetime               | ?ISO8601 timestamp | When the promotion ends                                                                                              |
+| allow_orbs_spending                  | boolean            | Whether purchasing the storefront SKUs gives Orbs                                                                    |
+
+###### Storefront Launch Announcement Modal Config Structure
+
+| Field          | Type      | Description                                  |
+| -------------- | --------- | -------------------------------------------- |
+| version        | integer   | The version of the announcement modal config |
+| application_id | snowflake | The ID of the application                    |
+
+###### Storefront Game Shop Template Structure
+
+| Field        | Type    | Description        |
+| ------------ | ------- | ------------------ |
+| tenant_id?   | ?string | Unknown            |
+| template_id? | ?string | The ID of template |
 
 ###### Storefront Platform Type
 
-| Value       | Description |
-| ----------- | ----------- |
-| desktop     | Desktop     |
-| xbox        | Xbox        |
-| playstation | PlayStation |
+| Value        | Description     |
+| ------------ | --------------- |
+| desktop      | Desktop         |
+| xbox         | Xbox            |
+| playstation  | PlayStation     |
+| switch       | Nintendo Switch |
+| apple arcade | Apple Arcade    |
+| netflix      | Netflix         |
+| amazon kids+ | Amazon Kids+    |
 
 <RouteHeader method="GET" url="/partner-sdk/storefront-eligibility">
   Get Social Layer Storefront Eligibilities
@@ -1960,3 +2928,56 @@ Returns a mapping of application IDs to [storefront eligibility](#storefront-eli
 | Field       | Type    | Description                                                   |
 | ----------- | ------- | ------------------------------------------------------------- |
 | is_eligible | boolean | Whether the application is eligible for setting up storefront |
+
+<RouteHeader method="GET" url="/partner-sdk/storefront-launch-announcement">
+  Get Social Layer Storefront Launch Announcement
+</RouteHeader>
+
+If it exists, returns a response below representing the storefront launch announcement. Otherwise, returns a 204 empty response.
+
+###### Response Body
+
+| Field                 | Type                                                                                                      | Description                         |
+| --------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| application_id        | snowflake                                                                                                 | The ID of the application           |
+| light_theme_logo_url? | string                                                                                                    | The URL of the logo for light theme |
+| dark_theme_logo_url?  | string                                                                                                    | The URL of the logo for dark theme  |
+| background_url?       | string                                                                                                    | The URL of the background           |
+| titles?               | array[string]                                                                                             | The titles of the announcement      |
+| subtitle?             | string                                                                                                    | The subtitle of the announcement    |
+| features?             | array[[storefront launch announcement feature](#storefront-launch-announcement-feature-structure) object] | The features of the announcement    |
+| button_text?          | string                                                                                                    | The button text of the announcement |
+
+###### Storefront Launch Announcement Feature Structure
+
+| Field     | Type   | Description                       |
+| --------- | ------ | --------------------------------- |
+| asset_url | string | The URL of the feature asset      |
+| title     | string | The title of the feature asset    |
+| subtitle  | string | The subtitle of the feature asset |
+
+###### Example Response
+
+```json
+{
+  "application_id": "614380482620293151",
+  "light_theme_logo_url": "https://cdn.discordapp.com/assets/content/a72a057c927f48664f05d63c79d477ab3f8fe89946a06be29c02d0b7242928f8.png",
+  "dark_theme_logo_url": "https://cdn.discordapp.com/assets/content/25dd3eedeeeb590419a5399c90020390f8be5214ec6cf6364c0118c172a44fc3.png",
+  "background_url": "https://cdn.discordapp.com/assets/content/247bc84fb66c3c9e22d42854bdc16db2ca73068ef6e94077c3193548da480a5f.png",
+  "titles": ["Buy it on Discord.", "Get it in Bloons TD 6"],
+  "subtitle": "Shop for Bloons TD 6 in-game items on Discord and activate them instantly in-game",
+  "features": [
+    {
+      "asset_url": "https://cdn.discordapp.com/assets/content/344a9498d8e06f1b777d0b29704e209e8b3a00d8d307564c67efb20c17e18feb.png",
+      "title": "50% Off. Only on Discord",
+      "subtitle": "Launch sale with 50% off everything! Ends Aug 19."
+    },
+    {
+      "asset_url": "https://cdn.discordapp.com/assets/content/d44635d4d81b230ea278dc07cbb89fafc6780c128be6e0380962c4290b6edd5f.png",
+      "title": "Free Wumpus Pet!",
+      "subtitle": "Get an exclusive Bloons TD 6 Wumpus pet with your first purchase!"
+    }
+  ],
+  "button_text": "Visit the Bloons TD 6 Shop"
+}
+```
